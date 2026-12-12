@@ -39,4 +39,4 @@ overrides:
   # GHSA-587h-7wmj-h5pm: vite bundles a vulnerable launch-editor; nuxt and unplugin resolve older patches.
   'vite@>=7.0.0 <7.3.7': 7.3.8
   'vite@>=8.2.0 <8.2.4': 8.2.4
-  ws: 8.21.0
+  ws: 8.23.0
