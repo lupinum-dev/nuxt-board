@@ -709,4 +709,113 @@ describe('BoardConnectionLayer', () => {
     expect(toCircles[1]?.getAttribute('cy')).toBe('220')
     wrapper.unmount()
   })
+
+  // Wrong behaviour caught: touch has no hover, so without this a finger never
+  // finds a handle; or the handles cover a small node and it cannot be moved.
+  it('shows connection handles on the selected node after a touch', async () => {
+    const engine = createBoardEngine({ plugins: [connectionsPlugin()] })
+    const node = engine.createNode({ text: 'A', width: 200, height: 100 })
+    const small = engine.createNode({
+      x: 300,
+      text: 'B',
+      width: 200,
+      height: 40,
+    })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      slots: { viewport: () => h(BoardConnectionLayer) },
+    })
+    await nextTick()
+    const handles = () =>
+      wrapper
+        .findAll('[data-connection-create-handle]')
+        .map((handle) => handle.attributes('data-connection-node-id'))
+    const press = async (pointerType: string) => {
+      wrapper.element.dispatchEvent(
+        Object.assign(new Event('pointerdown', { bubbles: true }), {
+          pointerId: 1,
+          pointerType,
+          clientX: 700,
+          clientY: 500,
+        }),
+      )
+      await nextTick()
+    }
+
+    engine.select(node.id)
+    await press('mouse')
+    engine.select(node.id)
+    await nextTick()
+    expect(handles()).toEqual([])
+
+    await press('touch')
+    engine.select(node.id)
+    await nextTick()
+    expect(handles()).toEqual(Array(4).fill(String(node.id)))
+
+    engine.select(small.id)
+    await nextTick()
+    expect(handles()).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('reaches, names and deletes connections with the keyboard', async () => {
+    const engine = createBoardEngine({ plugins: [connectionsPlugin()] })
+    const [a, b, c] = ['A', 'B', 'C'].map((text, index) =>
+      engine.createNode({ text, x: index * 300 }),
+    )
+    const { connections } = engine.plugins
+    connections.createEdge({ from: a!.id, to: b!.id, label: 'next' })
+    connections.createEdge({ from: b!.id, to: c!.id })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+      slots: { viewport: () => h(BoardConnectionLayer) },
+    })
+    await nextTick()
+    const edges = () => wrapper.findAll('[data-connection-edge]')
+    expect(edges().map((edge) => edge.attributes('tabindex'))).toEqual([
+      '0',
+      '-1',
+    ])
+
+    engine.select(a!.id)
+    ;(edges()[0]!.element as SVGElement).focus()
+    await nextTick()
+    // The node must not stay selected: Delete would remove it too.
+    expect(engine.getSelection()).toEqual([])
+    expect(edges()[0]!.attributes('aria-label')).toBe(
+      'next, from A to B, selected',
+    )
+
+    await edges()[0]!.trigger('keydown', { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(edges()[1]!.element)
+    expect(edges().map((edge) => edge.attributes('tabindex'))).toEqual([
+      '-1',
+      '0',
+    ])
+
+    await edges()[1]!.trigger('keydown', { key: 'Delete' })
+    expect(connections.getEdges().map((edge) => edge.label)).toEqual(['next'])
+    expect(document.activeElement).toBe(wrapper.element)
+    expect(engine.getState().nodes.size).toBe(3)
+
+    ;(edges()[0]!.element as SVGElement).focus()
+    await edges()[0]!.trigger('keydown', { key: 'Enter' })
+    await nextTick()
+    const input = wrapper.get<HTMLInputElement>('[data-connection-label-input]')
+    expect(document.activeElement).toBe(input.element)
+    await input.setValue('later')
+    await input.trigger('keydown', { key: 'Enter' })
+    await nextTick()
+    expect(connections.getEdges()[0]!.label).toBe('later')
+    expect(document.activeElement).toBe(edges()[0]!.element)
+
+    // The other way round: focus on a node drops the selected connection.
+    ;(wrapper.get(`[data-node-id="${a!.id}"]`).element as HTMLElement).focus()
+    await nextTick()
+    await wrapper.trigger('keydown', { key: 'Delete' })
+    expect([...engine.getState().nodes.keys()]).toEqual([b!.id, c!.id])
+    wrapper.unmount()
+  })
 })

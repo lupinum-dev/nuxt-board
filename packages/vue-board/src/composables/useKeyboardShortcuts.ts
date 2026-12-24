@@ -106,7 +106,17 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions) {
       void engine.zoomToFit(40, true)
       return
     }
-    if (selection.length > 0 && event.key.startsWith('Arrow')) {
+    if (event.key.startsWith('Arrow')) {
+      if (selection.length === 0) {
+        if (mod || event.altKey) return
+        event.preventDefault()
+        const step = event.shiftKey ? 100 : 24
+        if (event.key === 'ArrowLeft') engine.panBy(-step, 0)
+        else if (event.key === 'ArrowRight') engine.panBy(step, 0)
+        else if (event.key === 'ArrowUp') engine.panBy(0, -step)
+        else engine.panBy(0, step)
+        return
+      }
       event.preventDefault()
       const step = event.shiftKey
         ? grid.value.size * grid.value.majorEvery

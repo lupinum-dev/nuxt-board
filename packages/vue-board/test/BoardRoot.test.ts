@@ -633,6 +633,146 @@ describe('BoardRoot', () => {
     expect(engine.getState().interaction).toEqual({ mode: 'idle' })
   })
 
+  it('leaves Enter to a button inside a custom text node', async () => {
+    const engine = createBoardEngine()
+    engine.createNode({ type: 'text', x: 40, y: 40, text: 'Node' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      slots: { 'node:text': () => h('button', 'Open') },
+    })
+
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    })
+    wrapper.get('[data-node-id] button').element.dispatchEvent(enter)
+
+    expect(enter.defaultPrevented).toBe(false)
+    expect(engine.getState().interaction).toEqual({ mode: 'idle' })
+  })
+
+  it('pans with the arrow keys when nothing is selected', async () => {
+    const engine = createBoardEngine()
+    const node = engine.createNode({ type: 'text', text: 'Node' })
+    engine.zoomTo(2)
+    engine.clearSelection()
+    const before = engine.getState().camera
+    const wrapper = mount(BoardRoot, { props: { engine } })
+
+    await wrapper.trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.trigger('keydown', { key: 'ArrowDown', shiftKey: true })
+    // Alt + Arrow is "back" in the browser.
+    await wrapper.trigger('keydown', { key: 'ArrowLeft', altKey: true })
+
+    // 24 and 100 screen pixels at zoom 2.
+    expect(engine.getState().camera).toEqual({
+      x: before.x - 12,
+      y: before.y - 50,
+      z: 2,
+    })
+    expect(engine.getNode(node.id)).toMatchObject({ x: node.x, y: node.y })
+  })
+
+  // Wrong behaviour caught: Tab to a node outside the view scrolls the root, and
+  // pointer positions and overlays no longer match the nodes.
+  it('turns a scroll of the root into a camera move', async () => {
+    const engine = createBoardEngine()
+    const wrapper = mount(BoardRoot, { props: { engine } })
+
+    wrapper.element.scrollLeft = 30
+    wrapper.element.scrollTop = 20
+    await wrapper.trigger('scroll')
+
+    expect(wrapper.element.scrollLeft).toBe(0)
+    expect(wrapper.element.scrollTop).toBe(0)
+    expect(engine.getState().camera).toEqual({ x: -30, y: -20, z: 1 })
+  })
+
+  it('keeps the camera when a guard blocks the move for a scroll', async () => {
+    const engine = createBoardEngine()
+    engine.addCommandGuard(({ name }) =>
+      name === 'panBy' ? 'The view is locked.' : true,
+    )
+    const onError = vi.fn()
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      global: { config: { errorHandler: onError } },
+    })
+
+    wrapper.element.scrollLeft = 30
+    await wrapper.trigger('scroll')
+
+    expect(onError).not.toHaveBeenCalled()
+    expect(engine.getState().camera).toEqual({ x: 0, y: 0, z: 1 })
+  })
+
+  it.each([
+    [
+      'above and left of the view',
+      { left: -200, top: -50 },
+      { x: 280, y: 130 },
+    ],
+    ['inside the view', { left: 100, top: 100 }, { x: 0, y: 0 }],
+    [
+      'larger than the view and right of it',
+      { left: 900, top: 100, width: 900 },
+      { x: -820, y: 0 },
+    ],
+    [
+      'larger than the view and partly visible',
+      { left: -50, top: 100, width: 900 },
+      { x: 0, y: 0 },
+    ],
+  ])(
+    'brings a focused node into view: %s',
+    async (_case, position, expected) => {
+      const engine = createBoardEngine()
+      const node = engine.createNode({ type: 'text', text: 'Node' })
+      const wrapper = mount(BoardRoot, {
+        props: { engine },
+        attachTo: document.body,
+      })
+      await flushBoardRootSnapshot()
+      const element = wrapper.get(`[data-node-id="${node.id}"]`)
+        .element as HTMLElement
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+        width: 160,
+        height: 80,
+        ...position,
+      } as DOMRect)
+
+      // jsdom answers false for :focus-visible.
+      const matches = element.matches.bind(element)
+      vi.spyOn(element, 'matches').mockImplementation(
+        (selector) => selector === ':focus-visible' || matches(selector),
+      )
+
+      element.focus()
+      await flushBoardRootSnapshot()
+
+      expect(engine.getState().camera).toEqual({ ...expected, z: 1 })
+    },
+  )
+
+  it('keeps the focus on a node that the keyboard moves off-screen', async () => {
+    const engine = createBoardEngine()
+    const node = engine.createNode({ type: 'text', text: 'Node' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    await flushBoardRootSnapshot()
+    const element = wrapper.get(`[data-node-id="${node.id}"]`)
+      .element as HTMLElement
+    element.focus()
+
+    engine.translateSelectedNodes(5_000, 0)
+    await flushBoardRootSnapshot()
+
+    expect(document.activeElement).toBe(element)
+  })
+
   it('keeps every built-in text editing entry path working', async () => {
     const engine = createBoardEngine()
     const node = engine.createNode({

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useSlots, watch } from 'vue'
 import type { BoardNode, ResizeHandle } from '@lupinum/board-core'
-import { BOARD_EDITOR_ATTRIBUTE } from '@lupinum/board-core/internal'
+import { isBoardInteractiveEventTarget } from '../eventTargets.js'
 import { useBoardEngine } from '../useBoardEngine.js'
 import { runBoardCommand } from '../composables/runBoardCommand.js'
 import { resolveNodeColorStyle } from '../nodeColors.js'
@@ -119,9 +119,8 @@ function onEditorKeydown(event: KeyboardEvent): void {
 }
 
 function beginKeyboardEdit(event: KeyboardEvent): void {
-  if (isEditingTarget(event.target)) {
-    return
-  }
+  // Enter on a button, link or field inside a custom node belongs to that control.
+  if (isBoardInteractiveEventTarget(event.target)) return
   if (props.node.type !== 'text') return
   event.preventDefault()
   beginTextEdit()
@@ -131,13 +130,6 @@ function selectOnFocus(): void {
   if (!props.selected) {
     runBoardCommand(() => engine.select(props.node.id))
   }
-}
-
-function isEditingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    Boolean(target.closest(`[${BOARD_EDITOR_ATTRIBUTE}]`))
-  )
 }
 
 function getTextContent(node: BoardNode): string {

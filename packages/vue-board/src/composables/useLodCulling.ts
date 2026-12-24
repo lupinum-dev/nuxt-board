@@ -71,8 +71,10 @@ export function useLodCulling(
     const result: LodNode[] = []
     for (const node of options.nodes.value.values()) {
       if (!node.visible) continue
+      // The only selected node keeps its element off-screen: it can hold the focus.
       if (
         bounds &&
+        !(sel.size === 1 && sel.has(node.id)) &&
         (node.x + node.width <= bounds.minX - margin ||
           node.x >= bounds.maxX + margin ||
           node.y + node.height <= bounds.minY - margin ||

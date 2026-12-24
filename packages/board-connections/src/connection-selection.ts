@@ -31,6 +31,8 @@ export function createConnectionSelectionState() {
     hoveredNodeHandle: shallowRef<ConnectionNodeHandle | null>(null),
     selectedEdgeId: shallowRef<string | null>(null),
     openMenu: shallowRef<ConnectionMenu | null>(null),
+    /** The last input was a finger or a pen, which cannot be relied on to hover. */
+    touchInput: shallowRef(false),
   }
 }
 
@@ -58,6 +60,22 @@ export function useConnectionSelectionEvents(
     (root, _previous, onCleanup) => {
       if (!root) return
 
+      const trackPointerType = (event: PointerEvent) => {
+        if (!isEventOwnedByBoardRoot(event.target, root)) return
+        state.touchInput.value =
+          event.pointerType === 'touch' || event.pointerType === 'pen'
+      }
+
+      // A node that gets focus from the keyboard becomes the selection, so the
+      // connection must not stay selected next to it: Delete would remove both.
+      const handleFocusIn = (event: FocusEvent) => {
+        if (!isEventOwnedByBoardRoot(event.target, root)) return
+        if (!(event.target as Element).closest('[data-node-id]')) return
+        state.selectedEdgeId.value = null
+        state.hoveredEdgeId.value = null
+        state.openMenu.value = null
+      }
+
       const handlePointerDown = (event: PointerEvent) => {
         if (!isEventOwnedByBoardRoot(event.target, root)) return
         if (dragState.value || pendingDrag.value) return
@@ -71,7 +89,13 @@ export function useConnectionSelectionEvents(
 
       const handlePointerMove = (event: PointerEvent) => {
         if (!isEventOwnedByBoardRoot(event.target, root)) return
+        trackPointerType(event)
         if (dragState.value || pendingDrag.value) return
+        if (state.touchInput.value) {
+          // The mouse may have left a handle behind.
+          state.hoveredNodeHandle.value = null
+          return
+        }
         const edgeId = edgeIdFromTarget(event.target)
         const currentEngine = engine.value
         const worldPoint = worldPointFromClient(
@@ -107,10 +131,15 @@ export function useConnectionSelectionEvents(
         state.hoveredNodeId.value = null
       }
 
+      // Capture: a handle stops its own pointerdown.
+      root.addEventListener('pointerdown', trackPointerType, true)
+      root.addEventListener('focusin', handleFocusIn)
       root.addEventListener('pointerdown', handlePointerDown)
       root.addEventListener('pointermove', handlePointerMove)
       root.addEventListener('pointerleave', handlePointerLeave)
       onCleanup(() => {
+        root.removeEventListener('pointerdown', trackPointerType, true)
+        root.removeEventListener('focusin', handleFocusIn)
         root.removeEventListener('pointerdown', handlePointerDown)
         root.removeEventListener('pointermove', handlePointerMove)
         root.removeEventListener('pointerleave', handlePointerLeave)

@@ -34,8 +34,8 @@ overrides:
   shell-quote: 1.12.0
   source-map-js: 1.2.2
   tar: 8.0.2
-  'undici@6': 6.28.1
-  'undici@7': 7.29.1
+  'undici@6': 6.29.2
+  'undici@7': 7.30.5
   # GHSA-587h-7wmj-h5pm: vite bundles a vulnerable launch-editor; nuxt and unplugin resolve older patches.
   'vite@>=7.0.0 <7.3.7': 7.3.8
   'vite@>=8.2.0 <8.2.6': 8.2.6
