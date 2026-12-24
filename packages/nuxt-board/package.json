@@ -56,7 +56,7 @@
     "test:types": "pnpm run dev:prepare && vue-tsc --noEmit && pnpm exec nuxi typecheck playground && pnpm exec nuxi typecheck test/fixtures/basic && pnpm exec nuxi typecheck test/fixtures/prefixed"
   },
   "dependencies": {
-    "@nuxt/kit": "4.5.1"
+    "@nuxt/kit": "^4.6.4"
   },
   "peerDependencies": {
     "@lupinum/board-core": "workspace:*",
@@ -74,7 +74,7 @@
     "@types/node": "20.19.0",
     "@vitejs/plugin-vue": "6.0.6",
     "eslint": "^10.7.0",
-    "nuxt": "4.5.1",
+    "nuxt": "4.6.4",
     "typescript": "~5.9.3",
     "vite": "7.3.5",
     "vitest": "^4.1.11",
