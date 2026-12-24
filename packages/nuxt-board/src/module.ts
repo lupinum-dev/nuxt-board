@@ -81,7 +81,7 @@ export default defineNuxtModule<ModuleOptions>({
     version,
     configKey: 'board',
     compatibility: {
-      nuxt: '^3.19.0 || ^4.0.0',
+      nuxt: '^4.0.0 || ^5.0.0-0',
     },
   },
   defaults: {

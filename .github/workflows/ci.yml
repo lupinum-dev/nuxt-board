@@ -42,7 +42,7 @@ jobs:
       - run: corepack enable pnpm
       - if: matrix.task != 'audit'
         run: pnpm install --frozen-lockfile
-      # build also installs the packed tarballs into Vue and Nuxt 3.19/4.0 consumers (D2).
+      # build also installs the packed tarballs into Vue, Nuxt 4.0 and Nuxt 5 alpha consumers (D2).
       - if: matrix.task == 'build'
         run: pnpm build && pnpm test:packed
       - if: matrix.task != 'audit' && matrix.task != 'build'
