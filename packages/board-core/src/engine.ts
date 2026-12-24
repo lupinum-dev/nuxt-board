@@ -2280,9 +2280,10 @@ export function createBoardEngine<
           nodeOverrides.clear()
           activeGestureHistoryRoot = null
           activeBoxSelectionBefore = null
-          if (mode === 'replace') documentReplaced = true
           const idMap = restoreSnapshot(snapshot, mode, passthrough)
           restorePluginDocuments(normalized, mode, idMap)
+          // Last, because a batch can catch a failed load and still commit.
+          if (mode === 'replace') documentReplaced = true
         },
         mode === 'merge' ? RECORD_COMMAND : IGNORE_COMMAND,
       )

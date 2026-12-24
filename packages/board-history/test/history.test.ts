@@ -839,6 +839,31 @@ describe('history plugin', () => {
     expect(engine.plugins.history.getState().undoDepth).toBe(2)
   })
 
+  it('keeps history when a batch catches a failed replacing load', () => {
+    const engine = createBoardEngine({
+      plugins: [historyPlugin(), connectionsPlugin()],
+    })
+    const before = engine.createNode({ text: 'before' })
+    const source = createBoardEngine({ plugins: [connectionsPlugin()] })
+    const from = source.createNode({ text: 'from' })
+    const to = source.createNode({ text: 'to' })
+    source.plugins.connections.createEdge({ from: from.id, to: to.id })
+    const offGuard = engine.addCommandGuard(({ name }) =>
+      name === 'edge:create' ? 'blocked' : true,
+    )
+
+    engine.batch(() => {
+      expect(() =>
+        engine.loadDocument(source.exportDocument(), { mode: 'replace' }),
+      ).toThrow(CommandBlockedError)
+    })
+    offGuard()
+
+    expect(engine.plugins.history.getState().undoDepth).toBe(2)
+    engine.plugins.history.undo()
+    expect([...engine.getState().nodes.keys()]).toEqual([before.id])
+  })
+
   it('undoes and redoes a merged document as one step', () => {
     const engine = createBoardEngine({
       plugins: [connectionsPlugin(), historyPlugin()],
