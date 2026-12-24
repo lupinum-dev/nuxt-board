@@ -242,6 +242,8 @@ export function createBoardEngine<
   let finalizingCommitEffects = false
   let activeGestureHistoryRoot: InternalHistoryRoot | null = null
   let activeBoxSelectionBefore: ReadonlySet<NodeId> | null = null
+  // Set by a replacing load until its outer commit is prepared or rolled back.
+  let documentReplaced = false
   const nodeOverrides = new Map<NodeId, BoardNode>()
   let indexedNodeRoot: ReadonlyMap<NodeId, BoardNode> | null = null
   let snapEdgeIndex: SnapEdgeIndex | null = null
@@ -406,6 +408,7 @@ export function createBoardEngine<
     nodeOverrides: Map<NodeId, BoardNode>
     activeGestureHistoryRoot: InternalHistoryRoot | null
     activeBoxSelectionBefore: ReadonlySet<NodeId> | null
+    documentReplaced: boolean
   }
 
   function beginPersistentTransaction(): EngineCheckpoint {
@@ -417,6 +420,7 @@ export function createBoardEngine<
       nodeOverrides: new Map(nodeOverrides),
       activeGestureHistoryRoot,
       activeBoxSelectionBefore,
+      documentReplaced,
     }
     const candidate = stagePersistentRoots(roots)
     state = candidate.state
@@ -440,6 +444,7 @@ export function createBoardEngine<
     }
     activeGestureHistoryRoot = checkpoint.activeGestureHistoryRoot
     activeBoxSelectionBefore = checkpoint.activeBoxSelectionBefore
+    documentReplaced = checkpoint.documentReplaced
     invalidateNodeCache()
   }
 
@@ -502,17 +507,21 @@ export function createBoardEngine<
   ): { label: string; finalize: () => readonly unknown[] } | null {
     const after = captureHistoryRoot()
     const unchanged = sameHistoryRoot(before, after)
-    if (unchanged && !onCommit) return null
+    const replacesDocument = documentReplaced
+    if (unchanged && !replacesDocument && !onCommit) return null
     const commit: InternalBoardCommit = Object.freeze({
       label,
       timestamp: Date.now(),
       metadata,
       before,
       after,
+      replacesDocument,
     })
-    const effects = unchanged
-      ? []
-      : Array.from(commitProjectors, (project) => project(commit))
+    const effects =
+      unchanged && !replacesDocument
+        ? []
+        : Array.from(commitProjectors, (project) => project(commit))
+    documentReplaced = false
     // Replay bookkeeping must finish before any projected subscriber runs.
     // Prepare all projectors first so a rejection leaves history untouched.
     if (onCommit) effects.unshift(onCommit)
@@ -2271,10 +2280,11 @@ export function createBoardEngine<
           nodeOverrides.clear()
           activeGestureHistoryRoot = null
           activeBoxSelectionBefore = null
+          if (mode === 'replace') documentReplaced = true
           const idMap = restoreSnapshot(snapshot, mode, passthrough)
           restorePluginDocuments(normalized, mode, idMap)
         },
-        IGNORE_COMMAND,
+        mode === 'merge' ? RECORD_COMMAND : IGNORE_COMMAND,
       )
     },
   }
