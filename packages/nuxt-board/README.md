@@ -23,8 +23,10 @@ The module requires Nuxt 3.19 or newer. Install matching versions of the three p
 
 ## Installation
 
+Use the `next` tag until 1.0, because `latest` still installs the old 0.1.0 release.
+
 ```bash
-pnpm add @lupinum/nuxt-board @lupinum/board-core @lupinum/vue-board
+pnpm add @lupinum/nuxt-board@next @lupinum/board-core@next @lupinum/vue-board@next
 ```
 
 ```ts

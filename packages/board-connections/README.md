@@ -23,8 +23,10 @@ Install the same version of this package, `@lupinum/board-core`, and `@lupinum/v
 
 ## Installation
 
+Use the `next` tag until 1.0, because `latest` still installs the old 0.1.0 release.
+
 ```bash
-pnpm add @lupinum/board-connections @lupinum/board-core @lupinum/vue-board
+pnpm add @lupinum/board-connections@next @lupinum/board-core@next @lupinum/vue-board@next
 ```
 
 ## Quick start

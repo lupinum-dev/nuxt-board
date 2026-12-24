@@ -23,8 +23,10 @@ Install the same version of this package and `@lupinum/board-core`. The fixed-ve
 
 ## Installation
 
+Use the `next` tag until 1.0, because `latest` still installs the old 0.1.0 release.
+
 ```bash
-pnpm add @lupinum/board-history @lupinum/board-core
+pnpm add @lupinum/board-history@next @lupinum/board-core@next
 ```
 
 ## Quick start

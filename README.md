@@ -60,16 +60,16 @@ Do not use it when you only need a static diagram. It is also not a complete low
 
 ## Installation
 
-Install the core engine and Vue renderer:
+Install the core engine and Vue renderer. Use the `next` tag until 1.0, because `latest` still installs the old 0.1.0 release.
 
 ```bash
-pnpm add @lupinum/board-core @lupinum/vue-board
+pnpm add @lupinum/board-core@next @lupinum/vue-board@next
 ```
 
 Add the Nuxt module when you use Nuxt:
 
 ```bash
-pnpm add @lupinum/nuxt-board @lupinum/board-core @lupinum/vue-board
+pnpm add @lupinum/nuxt-board@next @lupinum/board-core@next @lupinum/vue-board@next
 ```
 
 ## Quick start
