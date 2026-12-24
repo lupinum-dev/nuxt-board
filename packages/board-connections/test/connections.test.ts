@@ -205,6 +205,67 @@ describe('connections plugin', () => {
     ])
   })
 
+  it('keeps exact anchor offsets through export and import', () => {
+    const engine = createBoardEngine({ plugins: [connectionsPlugin()] })
+    const from = engine.createNode({ type: 'text', x: 0, text: 'A' })
+    const to = engine.createNode({ type: 'text', x: 400, text: 'B' })
+    const edge = engine.plugins.connections.createEdge({
+      from: from.id,
+      to: to.id,
+      fromAnchor: { side: 'bottom', offset: 0.2 },
+      toAnchor: { side: 'top', offset: 0 },
+    })
+
+    const exported = JSON.parse(JSON.stringify(engine.exportDocument()))
+    expect(Object.keys(exported.edges[0]).sort()).toEqual([
+      'fromEnd',
+      'fromNode',
+      'fromSide',
+      'id',
+      'toEnd',
+      'toNode',
+      'toSide',
+    ])
+    const restored = createBoardEngine({ plugins: [connectionsPlugin()] })
+    restored.loadDocument(exported)
+
+    expect(restored.plugins.connections.getEdge(edge.id)).toMatchObject({
+      fromAnchor: { side: 'bottom', offset: 0.2 },
+      toAnchor: { side: 'top', offset: 0 },
+    })
+  })
+
+  it.each([
+    [undefined, 0.5],
+    ['0.2', 0.5],
+    [null, 0.5],
+    [-1, 0],
+    [3, 1],
+  ])('imports the anchor offset %j as %d', (fromOffset, expected) => {
+    const node = { type: 'text', y: 0, width: 120, height: 80, text: '' }
+    const engine = createBoardEngine({ plugins: [connectionsPlugin()] })
+
+    engine.loadDocument({
+      nodes: [
+        { ...node, id: 'a', x: 0 },
+        { ...node, id: 'b', x: 400 },
+      ],
+      edges: [{ id: 'edge', fromNode: 'a', fromSide: 'right', toNode: 'b' }],
+      'x-lupinum-board': {
+        edges: {
+          edge: {
+            zIndex: 1,
+            ...(fromOffset === undefined ? {} : { fromOffset }),
+          },
+        },
+      },
+    })
+
+    const edge = engine.plugins.connections.getEdge(asEdgeId('edge'))
+    expect(edge?.fromAnchor).toEqual({ side: 'right', offset: expected })
+    expect(edge?.toAnchor).toBeUndefined()
+  })
+
   it('fails clearly instead of silently dropping imported edges without the connections plugin', () => {
     const withoutPlugin = createBoardEngine()
 

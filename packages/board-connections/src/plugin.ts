@@ -145,6 +145,19 @@ function sameAnchor(
   )
 }
 
+const DEFAULT_ANCHOR_OFFSET = 0.5
+
+function exportedOffset(anchor: BoardEdge['fromAnchor']): number | undefined {
+  return anchor?.offset === DEFAULT_ANCHOR_OFFSET ? undefined : anchor?.offset
+}
+
+/** Metadata may come from other tools, so an unusable offset must not reject the document. */
+function importedOffset(offset: unknown): number {
+  return typeof offset === 'number' && Number.isFinite(offset)
+    ? Math.min(1, Math.max(0, offset))
+    : DEFAULT_ANCHOR_OFFSET
+}
+
 function edgeToJsonCanvas(
   edge: BoardEdge,
   extras: JsonObject | undefined,
@@ -213,15 +226,21 @@ export function connectionsPlugin(
           ),
           'x-lupinum-board': {
             edges: Object.fromEntries(
-              edges.map((edge) => [
-                edge.id,
-                {
-                  zIndex: edge.zIndex,
-                  ...(Object.keys(edge.data).length > 0
-                    ? { data: edge.data }
-                    : {}),
-                },
-              ]),
+              edges.map((edge) => {
+                const fromOffset = exportedOffset(edge.fromAnchor)
+                const toOffset = exportedOffset(edge.toAnchor)
+                return [
+                  edge.id,
+                  {
+                    zIndex: edge.zIndex,
+                    ...(fromOffset !== undefined ? { fromOffset } : {}),
+                    ...(toOffset !== undefined ? { toOffset } : {}),
+                    ...(Object.keys(edge.data).length > 0
+                      ? { data: edge.data }
+                      : {}),
+                  },
+                ]
+              }),
             ),
           },
         }
@@ -252,10 +271,20 @@ export function connectionsPlugin(
             from,
             to,
             ...(edge.fromSide
-              ? { fromAnchor: { side: edge.fromSide, offset: 0.5 } }
+              ? {
+                  fromAnchor: {
+                    side: edge.fromSide,
+                    offset: importedOffset(metadata?.fromOffset),
+                  },
+                }
               : {}),
             ...(edge.toSide
-              ? { toAnchor: { side: edge.toSide, offset: 0.5 } }
+              ? {
+                  toAnchor: {
+                    side: edge.toSide,
+                    offset: importedOffset(metadata?.toOffset),
+                  },
+                }
               : {}),
             ...(edge.fromEnd ? { fromEnd: edge.fromEnd } : {}),
             ...(edge.toEnd ? { toEnd: edge.toEnd } : {}),
