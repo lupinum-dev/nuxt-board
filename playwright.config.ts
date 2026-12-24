@@ -24,7 +24,8 @@ export default defineConfig({
     {
       command: 'pnpm --filter docs dev --host 127.0.0.1 --port 4174',
       env: docsWebServerEnv,
-      port: 4174,
+      // Not `port`: Nuxt opens the port first and answers 503 until the app is ready.
+      url: 'http://127.0.0.1:4174/',
       reuseExistingServer: false,
       timeout: 120_000,
     },
@@ -32,7 +33,7 @@ export default defineConfig({
       command:
         'pnpm --filter nuxt-board-playground dev --host 127.0.0.1 --port 4175',
       env: webServerEnv,
-      port: 4175,
+      url: 'http://127.0.0.1:4175/',
       reuseExistingServer: false,
       timeout: 120_000,
     },
