@@ -91,7 +91,11 @@ export function useConnectionSelectionEvents(
         if (!isEventOwnedByBoardRoot(event.target, root)) return
         trackPointerType(event)
         if (dragState.value || pendingDrag.value) return
-        if (state.touchInput.value) return
+        if (state.touchInput.value) {
+          // The mouse may have left a handle behind.
+          state.hoveredNodeHandle.value = null
+          return
+        }
         const edgeId = edgeIdFromTarget(event.target)
         const currentEngine = engine.value
         const worldPoint = worldPointFromClient(

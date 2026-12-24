@@ -259,6 +259,55 @@ describe('BoardConnectionLayer drag interactions', () => {
     wrapper.unmount()
   })
 
+  // Wrong behaviour caught: the drag stays active and the next pointerup creates
+  // a second connection, or node and connection are both selected.
+  it('ends a create drag when a guard keeps the node selected', async () => {
+    const engine = createBoardEngine({ plugins: [connectionsPlugin()] })
+    const box = { y: 40, width: 120, height: 80, text: 'Node' }
+    const source = engine.createNode({ ...box, x: 40 })
+    engine.createNode({ ...box, x: 320 })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      slots: { viewport: () => h(BoardConnectionLayer) },
+      attachTo: document.body,
+    })
+    await nextTick()
+    const pointer = async (
+      target: Element | Window,
+      type: string,
+      x: number,
+    ) => {
+      dispatchPointerEvent(target, type, {
+        pointerId: 9,
+        button: 0,
+        clientX: x,
+        clientY: 80,
+      })
+      await nextTick()
+    }
+    await pointer(query('.board-root'), 'pointermove', 160)
+    engine.select(source.id)
+    engine.addCommandGuard(({ name }) =>
+      name === 'clearSelection' ? 'The selection is locked.' : true,
+    )
+
+    await pointer(
+      query(
+        `[data-connection-node-id="${source.id}"][data-connection-side="right"]`,
+      ),
+      'pointerdown',
+      160,
+    )
+    await pointer(window, 'pointermove', 340)
+    await pointer(window, 'pointerup', 340)
+    await pointer(window, 'pointerup', 340)
+    expect(engine.plugins.connections.getEdges()).toHaveLength(1)
+    expect(
+      wrapper.find('[data-connection-edge][aria-label$=", selected"]').exists(),
+    ).toBe(false)
+    wrapper.unmount()
+  })
+
   it('can lock UI-created edges to manual endpoint anchors', async () => {
     const engine = createBoardEngine({
       plugins: [connectionsPlugin()],

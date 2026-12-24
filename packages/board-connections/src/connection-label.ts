@@ -58,6 +58,7 @@ export const ConnectionLabel = defineComponent({
             'data-board-interactive': 'true',
             'data-connection-edge-id': props.edgeId,
             type: 'text',
+            'aria-label': 'Connection label',
             value: props.draft,
             onInput: (event: Event) =>
               emit('updateDraft', (event.target as HTMLInputElement).value),

@@ -130,8 +130,11 @@ export function useConnectionDrag(options: ConnectionDragOptions) {
         return
       }
       if (dragState.value?.pointerId !== event.pointerId) return
-      options.commitDrag(dragState.value)
-      dragState.value = null
+      try {
+        options.commitDrag(dragState.value)
+      } finally {
+        dragState.value = null
+      }
     }
 
     const handleCancel = (event: PointerEvent) => {

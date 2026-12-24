@@ -34,6 +34,7 @@ import { useResolvedGrid } from '../composables/useResolvedGrid.js'
 import { useLodCulling } from '../composables/useLodCulling.js'
 import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts.js'
 import { usePointerInteraction } from '../composables/usePointerInteraction.js'
+import { runBoardCommand } from '../composables/runBoardCommand.js'
 import { useBoardClipboard } from '../composables/useBoardClipboard.js'
 import {
   useBoardContextMenu,
@@ -270,7 +271,7 @@ function onRootScroll(): void {
   const { scrollLeft, scrollTop } = root
   root.scrollLeft = 0
   root.scrollTop = 0
-  engine.panBy(scrollLeft, scrollTop)
+  runBoardCommand(() => engine.panBy(scrollLeft, scrollTop))
 }
 
 /** Pan so that a node or connection that the keyboard focused is in view. */
@@ -290,16 +291,19 @@ async function revealFocused(event: FocusEvent): Promise<void> {
   const item = target.getBoundingClientRect()
   const dx = revealDistance(item.left - view.left, item.width, view.width)
   const dy = revealDistance(item.top - view.top, item.height, view.height)
-  if (dx || dy) engine.panBy(dx, dy)
+  if (dx || dy) runBoardCommand(() => engine.panBy(dx, dy))
 }
 
-/** Screen pixels to pan on one axis; an item larger than the view stays put. */
+/** Screen pixels to pan on one axis; a visible item larger than the view stays put. */
 function revealDistance(start: number, size: number, viewSize: number): number {
   // Room for the toolbar above a selected item.
   const margin = 80
-  if (size >= viewSize) return 0
-  if (start < 0) return start - margin
   const hidden = start + size - viewSize
+  if (size >= viewSize) {
+    if (start >= viewSize) return start - margin
+    return start + size <= 0 ? hidden + margin : 0
+  }
+  if (start < 0) return start - margin
   return hidden > 0 ? hidden + margin : 0
 }
 

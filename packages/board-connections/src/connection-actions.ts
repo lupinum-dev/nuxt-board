@@ -64,7 +64,10 @@ export function createConnectionActions(deps: ConnectionActionsDeps) {
     if (state.editingEdgeId.value && state.editingEdgeId.value !== edgeId) {
       commitLabelEdit()
     }
-    deps.getEngine().clearSelection()
+    const engine = deps.getEngine()
+    runConnectionCommand(() => engine.clearSelection())
+    // A guard kept a node selected: Delete would remove both.
+    if (engine.getSelection().length > 0) return
     state.selectedEdgeId.value = edgeId
     state.hoveredEdgeId.value = edgeId
     state.hoveredNodeHandle.value = null

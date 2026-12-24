@@ -689,6 +689,24 @@ describe('BoardRoot', () => {
     expect(engine.getState().camera).toEqual({ x: -30, y: -20, z: 1 })
   })
 
+  it('keeps the camera when a guard blocks the move for a scroll', async () => {
+    const engine = createBoardEngine()
+    engine.addCommandGuard(({ name }) =>
+      name === 'panBy' ? 'The view is locked.' : true,
+    )
+    const onError = vi.fn()
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      global: { config: { errorHandler: onError } },
+    })
+
+    wrapper.element.scrollLeft = 30
+    await wrapper.trigger('scroll')
+
+    expect(onError).not.toHaveBeenCalled()
+    expect(engine.getState().camera).toEqual({ x: 0, y: 0, z: 1 })
+  })
+
   it.each([
     [
       'above and left of the view',
@@ -696,6 +714,16 @@ describe('BoardRoot', () => {
       { x: 280, y: 130 },
     ],
     ['inside the view', { left: 100, top: 100 }, { x: 0, y: 0 }],
+    [
+      'larger than the view and right of it',
+      { left: 900, top: 100, width: 900 },
+      { x: -820, y: 0 },
+    ],
+    [
+      'larger than the view and partly visible',
+      { left: -50, top: 100, width: 900 },
+      { x: 0, y: 0 },
+    ],
   ])(
     'brings a focused node into view: %s',
     async (_case, position, expected) => {
@@ -709,9 +737,9 @@ describe('BoardRoot', () => {
       const element = wrapper.get(`[data-node-id="${node.id}"]`)
         .element as HTMLElement
       vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
-        ...position,
         width: 160,
         height: 80,
+        ...position,
       } as DOMRect)
 
       // jsdom answers false for :focus-visible.
