@@ -68,4 +68,6 @@ export interface InternalBoardCommit {
   readonly metadata: CommandMetadata
   readonly before: InternalHistoryRoot
   readonly after: InternalHistoryRoot
+  /** Whether a loaded document replaced the board, so earlier roots belong to another document. */
+  readonly replacesDocument: boolean
 }

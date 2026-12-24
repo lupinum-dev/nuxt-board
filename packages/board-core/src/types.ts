@@ -159,6 +159,10 @@ export interface BoardNodeMetadata {
 
 export interface BoardEdgeMetadata {
   readonly zIndex?: number
+  /** Position of the source anchor along `fromSide`, from 0 to 1. Defaults to 0.5. */
+  readonly fromOffset?: number
+  /** Position of the target anchor along `toSide`, from 0 to 1. Defaults to 0.5. */
+  readonly toOffset?: number
   readonly data?: JsonObject
 }
 

@@ -765,6 +765,153 @@ describe('history plugin', () => {
     expect(engine.getState().nodes.get(existing.id)?.text).toBe('Imported')
   })
 
+  it.each([
+    ['directly', false],
+    ['inside a batch', true],
+  ])(
+    'cannot undo back to the previous document after a load %s',
+    (_, batched) => {
+      const engine = createBoardEngine({ plugins: [historyPlugin()] })
+      engine.createNode({ type: 'text', text: 'A1' })
+      engine.createNode({ type: 'text', text: 'A2' })
+      engine.plugins.history.undo()
+      let clears = 0
+      engine.on('history:clear', () => clears++)
+
+      const documentB = {
+        nodes: [
+          {
+            id: 'b',
+            type: 'text',
+            x: 0,
+            y: 0,
+            width: 120,
+            height: 80,
+            text: 'B',
+          },
+        ],
+      }
+      const load = () => engine.loadDocument(documentB, { mode: 'replace' })
+      if (batched) engine.batch(load)
+      else load()
+
+      expect(clears).toBe(1)
+      expect(engine.plugins.history.getState()).toEqual({
+        undoDepth: 0,
+        redoDepth: 0,
+        current: null,
+      })
+      const texts = () =>
+        Array.from(engine.getState().nodes.values(), (node) => node.text)
+      engine.plugins.history.undo()
+      expect(texts()).toEqual(['B'])
+      engine.plugins.history.redo()
+      expect(texts()).toEqual(['B'])
+
+      engine.createNode({ type: 'text', text: 'B2' })
+      engine.plugins.history.undo()
+      expect(texts()).toEqual(['B'])
+    },
+  )
+
+  it('cannot redo the previous document after replacing an emptied board', () => {
+    const engine = createBoardEngine({ plugins: [historyPlugin()] })
+    engine.createNode({ type: 'text', text: 'A' })
+    engine.plugins.history.undo()
+
+    engine.loadDocument({ nodes: [] }, { mode: 'replace' })
+    engine.plugins.history.redo()
+
+    expect(engine.getState().nodes.size).toBe(0)
+  })
+
+  it('keeps history when a replacing load is rejected', () => {
+    const engine = createBoardEngine({ plugins: [historyPlugin()] })
+    engine.createNode({ type: 'text', text: 'A' })
+    const load = () => {
+      engine.loadDocument({ nodes: [] }, { mode: 'replace' })
+      throw new Error('abort')
+    }
+
+    expect(() => engine.batch(load)).toThrow('abort')
+    engine.createNode({ type: 'text', text: 'A2' })
+
+    expect(engine.plugins.history.getState().undoDepth).toBe(2)
+  })
+
+  it('keeps history when a batch catches a failed replacing load', () => {
+    const engine = createBoardEngine({
+      plugins: [historyPlugin(), connectionsPlugin()],
+    })
+    const before = engine.createNode({ text: 'before' })
+    const source = createBoardEngine({ plugins: [connectionsPlugin()] })
+    const from = source.createNode({ text: 'from' })
+    const to = source.createNode({ text: 'to' })
+    source.plugins.connections.createEdge({ from: from.id, to: to.id })
+    const offGuard = engine.addCommandGuard(({ name }) =>
+      name === 'edge:create' ? 'blocked' : true,
+    )
+
+    engine.batch(() => {
+      expect(() =>
+        engine.loadDocument(source.exportDocument(), { mode: 'replace' }),
+      ).toThrow(CommandBlockedError)
+    })
+    offGuard()
+
+    expect(engine.plugins.history.getState().undoDepth).toBe(2)
+    engine.plugins.history.undo()
+    expect([...engine.getState().nodes.keys()]).toEqual([before.id])
+  })
+
+  it('undoes and redoes a merged document as one step', () => {
+    const engine = createBoardEngine({
+      plugins: [connectionsPlugin(), historyPlugin()],
+    })
+    engine.createNode({ type: 'text', text: 'A' })
+    const node = { type: 'text', y: 0, width: 120, height: 80 }
+    const count = () => [
+      engine.getState().nodes.size,
+      engine.plugins.connections.getEdges().length,
+    ]
+
+    engine.loadDocument(
+      {
+        nodes: [
+          { ...node, id: 'b1', x: 0, text: 'B1' },
+          { ...node, id: 'b2', x: 200, text: 'B2' },
+        ],
+        edges: [{ id: 'b-edge', fromNode: 'b1', toNode: 'b2' }],
+      },
+      { mode: 'merge' },
+    )
+    expect(count()).toEqual([3, 1])
+    expect(engine.plugins.history.getState().undoDepth).toBe(2)
+
+    engine.plugins.history.undo()
+    expect(count()).toEqual([1, 0])
+    engine.plugins.history.redo()
+    expect(count()).toEqual([3, 1])
+  })
+
+  it('keeps redo when a text edit closes without a change', () => {
+    const engine = createBoardEngine({ plugins: [historyPlugin()] })
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    engine.updateNode(node.id, { text: 'After' })
+    engine.plugins.history.undo()
+
+    engine.beginTextEdit(node.id)
+    engine.commitTextEdit(node.id, 'Before')
+
+    expect(engine.getState().interaction.mode).toBe('idle')
+    expect(engine.plugins.history.getState()).toMatchObject({
+      undoDepth: 1,
+      redoDepth: 1,
+    })
+    engine.plugins.history.redo()
+    expect(engine.getNode(node.id).text).toBe('After')
+  })
+
   it('undoes and redoes edge reconnect updates', () => {
     const engine = createBoardEngine({
       plugins: [connectionsPlugin(), historyPlugin()],

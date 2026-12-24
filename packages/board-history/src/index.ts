@@ -67,7 +67,14 @@ export function historyPlugin(
       const undoStack: HistoryFrame[] = []
       const redoStack: HistoryFrame[] = []
 
+      const clearStacks = (): void => {
+        undoStack.length = 0
+        redoStack.length = 0
+        engine.emit('history:clear')
+      }
+
       const offCommit = engine.projectCommit((commit) => {
+        if (commit.replacesDocument) return clearStacks
         if (commit.metadata.history === 'ignore') return () => undefined
         const frame: HistoryFrame = Object.freeze({
           label: commit.label,
@@ -120,9 +127,7 @@ export function historyPlugin(
         },
         clear() {
           engine.assertActive()
-          undoStack.length = 0
-          redoStack.length = 0
-          engine.emit('history:clear')
+          clearStacks()
         },
         getState: () => {
           engine.assertActive()
