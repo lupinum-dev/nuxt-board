@@ -40,6 +40,7 @@ import {
 import BoardBoxSelect from './BoardBoxSelect.vue'
 import BoardGrid from './BoardGrid.vue'
 import BoardNode from './BoardNode.vue'
+import BoardRenderBoundary from './BoardRenderBoundary.js'
 import BoardSnapGuides from './BoardSnapGuides.vue'
 import BoardViewport from './BoardViewport.vue'
 import BoardSelectionToolbar from './BoardSelectionToolbar.vue'
@@ -305,51 +306,55 @@ onBeforeUnmount(() => {
   >
     <BoardGrid v-if="grid !== false" />
     <BoardViewport>
-      <slot name="viewport" :engine="engine" :state="state" />
-      <template v-for="node in visibleNodes" :key="node.id">
-        <BoardNode
-          v-if="node.lod === 'full'"
-          :node="node"
-          :selected="selectionSet.has(node.id)"
-          :editing="
-            $interaction.mode === 'editing-text' &&
-            $interaction.nodeId === node.id
-          "
-          :custom-renderer="hasCustomContentForNode(node)"
-        >
-          <template #default="slotProps">
-            <slot :name="`node:${node.type}`" v-bind="slotProps">
-              <slot name="node" v-bind="slotProps">
-                <component
-                  v-if="resolveRenderer(node)"
-                  :is="resolveRenderer(node)"
-                  v-bind="slotProps"
-                />
+      <BoardRenderBoundary>
+        <slot name="viewport" :engine="engine" :state="state" />
+      </BoardRenderBoundary>
+      <BoardRenderBoundary>
+        <template v-for="node in visibleNodes" :key="node.id">
+          <BoardNode
+            v-if="node.lod === 'full'"
+            :node="node"
+            :selected="selectionSet.has(node.id)"
+            :editing="
+              $interaction.mode === 'editing-text' &&
+              $interaction.nodeId === node.id
+            "
+            :custom-renderer="hasCustomContentForNode(node)"
+          >
+            <template #default="slotProps">
+              <slot :name="`node:${node.type}`" v-bind="slotProps">
+                <slot name="node" v-bind="slotProps">
+                  <component
+                    v-if="resolveRenderer(node)"
+                    :is="resolveRenderer(node)"
+                    v-bind="slotProps"
+                  />
+                </slot>
               </slot>
-            </slot>
-          </template>
-          <template #handle="slotProps">
-            <slot name="handle" v-bind="slotProps" />
-          </template>
-        </BoardNode>
-        <div
-          v-else
-          class="board-node-simple"
-          :class="{
-            'is-colored': Boolean(node.color),
-            'is-group': node.type === 'group',
-          }"
-          :data-node-id="node.id"
-          :style="{
-            left: node.x + 'px',
-            top: node.y + 'px',
-            width: node.width + 'px',
-            height: node.height + 'px',
-            zIndex: node.zIndex,
-            ...resolveNodeColorStyle(node.color),
-          }"
-        />
-      </template>
+            </template>
+            <template #handle="slotProps">
+              <slot name="handle" v-bind="slotProps" />
+            </template>
+          </BoardNode>
+          <div
+            v-else
+            class="board-node-simple"
+            :class="{
+              'is-colored': Boolean(node.color),
+              'is-group': node.type === 'group',
+            }"
+            :data-node-id="node.id"
+            :style="{
+              left: node.x + 'px',
+              top: node.y + 'px',
+              width: node.width + 'px',
+              height: node.height + 'px',
+              zIndex: node.zIndex,
+              ...resolveNodeColorStyle(node.color),
+            }"
+          />
+        </template>
+      </BoardRenderBoundary>
     </BoardViewport>
     <BoardSelectionToolbar v-if="selectionToolbar" />
     <BoardSnapGuides v-if="snapGuides" />
@@ -358,7 +363,9 @@ onBeforeUnmount(() => {
         <slot name="box-select" v-bind="slotProps" />
       </template>
     </BoardBoxSelect>
-    <slot :engine="engine" :state="state" :debug-state="debugState" />
+    <BoardRenderBoundary>
+      <slot :engine="engine" :state="state" :debug-state="debugState" />
+    </BoardRenderBoundary>
   </div>
 </template>
 
