@@ -37,11 +37,26 @@ function getNodeLod(
   return 'full'
 }
 
-/** Compute the nodes that should render along with the LOD chosen for each one. */
+/**
+ * Compute the nodes that should render along with the LOD chosen for each one.
+ *
+ * A camera change that shows the same nodes at the same LOD returns the same array,
+ * so panning does not re-render the nodes.
+ */
 export function useLodCulling(
   options: UseLodCullingOptions,
 ): ComputedRef<LodNode[]> {
-  return computed(() => {
+  const records = new WeakMap<BoardNodeState, LodNode>()
+
+  function toLodNode(node: BoardNodeState, lod: NodeLod): LodNode {
+    const known = records.get(node)
+    if (known?.lod === lod) return known
+    const record = { ...node, lod }
+    records.set(node, record)
+    return record
+  }
+
+  return computed<LodNode[]>((previous) => {
     const canCull =
       options.viewportSize.value.x > 0 && options.viewportSize.value.y > 0
     const bounds = canCull
@@ -67,9 +82,12 @@ export function useLodCulling(
       }
       const lod = getNodeLod(node, zoom, sel.has(node.id))
       if (lod !== 'hidden') {
-        result.push({ ...node, lod })
+        result.push(toLodNode(node, lod))
       }
     }
-    return result
+    return previous?.length === result.length &&
+      result.every((node, index) => node === previous[index])
+      ? previous
+      : result
   })
 }

@@ -161,6 +161,41 @@ describe('BoardRoot', () => {
     expect(getState).not.toHaveBeenCalled()
   })
 
+  it('does not re-render nodes while the camera moves and the same nodes stay visible', async () => {
+    const engine = createBoardEngine()
+    engine.createNode({ type: 'text', x: 100, y: 100, text: 'A' })
+    engine.createNode({ type: 'text', x: 400, y: 100, text: 'B' })
+    let renders = 0
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          BoardRoot,
+          { engine },
+          {
+            _: 1,
+            'node:text': ({ node }: { node: { text: string } }) => {
+              renders++
+              return [h('p', node.text)]
+            },
+          },
+        ),
+    })
+    const wrapper = mount(Host)
+    await flushBoardRootSnapshot()
+    renders = 0
+
+    for (const dx of [-10, -10, -10]) {
+      engine.panBy(dx, 0)
+      await flushBoardRootSnapshot()
+    }
+    expect(renders).toBe(0)
+
+    const [first] = engine.getState().nodes.values()
+    engine.updateNode(first!.id, { text: 'A changed' })
+    await flushBoardRootSnapshot()
+    expect(wrapper.text()).toContain('A changed')
+  })
+
   it('starts drag and resize only after the pointer clears the movement threshold', async () => {
     const engine = createBoardEngine()
     const node = engine.createNode({
