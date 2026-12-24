@@ -19,7 +19,7 @@ Use this module when a Nuxt application needs board auto-imports and determinist
 
 ## Requirements
 
-The module requires Nuxt 3.19 or newer. Install matching versions of the three packages so their public contracts stay aligned.
+The module requires Nuxt 4. Nuxt 5 is a preview until it is stable. Install matching versions of the three packages so their public contracts stay aligned.
 
 ## Installation
 

@@ -18,7 +18,7 @@ pnpm dev            # build the packages, then run the Vue playground
 pnpm docs:dev       # run the documentation site
 pnpm test           # unit and Nuxt module tests
 pnpm test:e2e       # Playwright interactions and screenshots (CI runs it on macOS)
-pnpm test:packed    # install the packed tarballs into Vue and Nuxt 3.19/4.0 consumers; run pnpm build first
+pnpm test:packed    # install the packed tarballs into Vue, Nuxt 4.0 and Nuxt 5 alpha consumers; run pnpm build first
 pnpm format         # apply Prettier
 pnpm verify         # what CI runs: lint, typecheck, test, build, packed consumers, audit
 pnpm changeset      # describe a user-facing change for the next release

@@ -56,7 +56,7 @@ Do not use it when you only need a static diagram. It is also not a complete low
 
 - Node.js 20.19 or newer.
 - Vue 3.5 or newer.
-- Nuxt 3.19 or newer when you use `@lupinum/nuxt-board`.
+- Nuxt 4 when you use `@lupinum/nuxt-board`. Nuxt 5 is a preview.
 
 ## Installation
 

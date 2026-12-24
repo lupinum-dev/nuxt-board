@@ -523,7 +523,7 @@ run('pnpm', ['exec', 'tsc', '-p', join(consumerDir, 'tsconfig-nuxt.json')])
 const packedNuxtBoard = packedPackages.get('@lupinum/nuxt-board')
 if (!packedNuxtBoard) throw new Error('Packed Nuxt Board package is missing.')
 
-async function verifyNuxtVersion(label, nuxtVersion) {
+async function verifyNuxtVersion(label, nuxtVersion, appPackages = {}) {
   const nuxtConsumerDir = join(outputDir, `nuxt-${label}`)
   const localPackages = {
     '@lupinum/board-core': `file:${packedCore.tarball}`,
@@ -540,6 +540,7 @@ async function verifyNuxtVersion(label, nuxtVersion) {
         dependencies: {
           ...localPackages,
           nuxt: nuxtVersion,
+          ...appPackages,
         },
         devDependencies: {
           typescript: rootManifest.devDependencies.typescript,
@@ -583,7 +584,11 @@ const engine = createBoardEngine({
   await assertNuxtSsr(nuxtConsumerDir, `packed-nuxt-${label}`)
 }
 
-await verifyNuxtVersion('3-19', '3.19.0')
 await verifyNuxtVersion('4-0', '4.0.0')
+// Preview: one pinned alpha, moved by hand (D7). Nuxt 5 leaves Vue and the server engine to the app.
+await verifyNuxtVersion('5-0', '5.0.0-alpha.0', {
+  nitro: '3.0.261221-rc',
+  vue: '^3.5.46',
+})
 
 rmSync(outputDir, { recursive: true, force: true })
