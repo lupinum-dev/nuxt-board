@@ -1901,7 +1901,7 @@ export function createBoardEngine<
           )
         }
         let stored: BoardNode = node
-        if (text !== undefined) {
+        if (text !== undefined && text !== node.text) {
           stored = replaceBoardNode(node, { ...node, text })
           emit('node:updated', materializeNode(stored), materializeNode(node))
         }

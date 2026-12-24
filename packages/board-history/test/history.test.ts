@@ -765,6 +765,24 @@ describe('history plugin', () => {
     expect(engine.getState().nodes.get(existing.id)?.text).toBe('Imported')
   })
 
+  it('keeps redo when a text edit closes without a change', () => {
+    const engine = createBoardEngine({ plugins: [historyPlugin()] })
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    engine.updateNode(node.id, { text: 'After' })
+    engine.plugins.history.undo()
+
+    engine.beginTextEdit(node.id)
+    engine.commitTextEdit(node.id, 'Before')
+
+    expect(engine.getState().interaction.mode).toBe('idle')
+    expect(engine.plugins.history.getState()).toMatchObject({
+      undoDepth: 1,
+      redoDepth: 1,
+    })
+    engine.plugins.history.redo()
+    expect(engine.getNode(node.id).text).toBe('After')
+  })
+
   it('undoes and redoes edge reconnect updates', () => {
     const engine = createBoardEngine({
       plugins: [connectionsPlugin(), historyPlugin()],
