@@ -135,3 +135,92 @@ test('one-finger touch movement pans the canvas', async ({ context, page }) => {
       y: cameraBefore.y + 32 / cameraBefore.z,
     })
 })
+
+test('a finger draws a connection from the selected node', async ({
+  context,
+  page,
+}) => {
+  await openBoard(page)
+  const readEdges = () =>
+    page.evaluate(() =>
+      (
+        window as unknown as {
+          __boardPlayground: {
+            engine: {
+              plugins: {
+                connections: {
+                  getEdges: () => readonly { from: string; to: string }[]
+                }
+              }
+            }
+          }
+        }
+      ).__boardPlayground.engine.plugins.connections
+        .getEdges()
+        .map(({ from, to }) => ({ from, to })),
+    )
+  // Two neighbours in a column, large enough on screen to show handles.
+  const [from, to] = await page.evaluate(() => {
+    const { engine } = (
+      window as unknown as {
+        __boardPlayground: {
+          engine: {
+            getState: () => {
+              nodes: Map<
+                string,
+                { id: string; x: number; y: number; height: number }
+              >
+            }
+            zoomTo: (zoom: number) => Promise<void>
+            panTo: (point: { x: number; y: number }) => Promise<void>
+          }
+        }
+      }
+    ).__boardPlayground
+    const nodes = [...engine.getState().nodes.values()]
+    const source = nodes[5]!
+    const target = nodes.find(
+      (node) => node.x === source.x && node.y > source.y,
+    )!
+    void engine.zoomTo(0.8)
+    void engine.panTo({ x: source.x - 40, y: source.y - 80 })
+    return [source.id, target.id]
+  })
+  const before = await readEdges()
+
+  const source = page.locator(`[data-node-id="${from}"]`)
+  await source.tap()
+  const handle = page.locator(
+    `[data-connection-create-handle][data-connection-side="bottom"]`,
+  )
+  await expect(handle).toHaveAttribute('data-connection-node-id', from!)
+
+  const start = (await handle.boundingBox())!
+  const end = (await page.locator(`[data-node-id="${to}"]`).boundingBox())!
+  const session = await context.newCDPSession(page)
+  const x = start.x + start.width / 2
+  const y = start.y + start.height / 2
+  const steps = 5
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ id: 1, x, y }],
+  })
+  for (let step = 1; step <= steps; step += 1) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        {
+          id: 1,
+          x: x + ((end.x + end.width / 2 - x) * step) / steps,
+          y: y + ((end.y + end.height / 2 - y) * step) / steps,
+        },
+      ],
+    })
+  }
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+
+  await expect.poll(readEdges).toEqual([...before, { from, to }])
+})

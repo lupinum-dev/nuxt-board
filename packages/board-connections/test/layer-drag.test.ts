@@ -216,6 +216,7 @@ describe('BoardConnectionLayer drag interactions', () => {
     })
     await nextTick()
 
+    engine.select(source.id)
     const createHandle = query(
       `[data-connection-node-id="${source.id}"][data-connection-side="right"]`,
     )
@@ -250,6 +251,11 @@ describe('BoardConnectionLayer drag interactions', () => {
     })
     expect(engine.plugins.connections.getEdges()[0]?.fromAnchor).toBeUndefined()
     expect(engine.plugins.connections.getEdges()[0]?.toAnchor).toBeUndefined()
+
+    // Only the new edge is selected now: Delete must not remove the source node.
+    await wrapper.trigger('keydown', { key: 'Delete' })
+    expect(engine.plugins.connections.getEdges()).toEqual([])
+    expect(engine.getState().nodes.has(source.id)).toBe(true)
     wrapper.unmount()
   })
 

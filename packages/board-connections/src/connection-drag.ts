@@ -27,6 +27,7 @@ interface ConnectionDragOptions {
   dragState: Ref<ConnectionDragState | null>
   hotspotThickness: ComputedRef<number>
   hotspotCornerClearance: ComputedRef<number>
+  selectEdge(edgeId: string): void
   commitDrag(active: ConnectionDragState): void
 }
 
@@ -54,9 +55,7 @@ export function useConnectionDrag(options: ConnectionDragOptions) {
     event: PointerEvent,
   ): void {
     const startWorld = capture(event)
-    selection.selectedEdgeId.value = String(entry.edge.id)
-    selection.hoveredEdgeId.value = String(entry.edge.id)
-    selection.hoveredNodeHandle.value = null
+    options.selectEdge(String(entry.edge.id))
     pendingDrag.value = {
       mode: 'reconnect',
       edgeId: String(entry.edge.id),

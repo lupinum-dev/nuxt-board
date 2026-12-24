@@ -3,6 +3,7 @@ import {
   computed,
   defineComponent,
   h,
+  nextTick,
   shallowRef,
   useId,
   watch,
@@ -48,6 +49,25 @@ import {
 } from './connection-selection.js'
 import { useConnectionDrag } from './connection-drag.js'
 
+/** The smaller side of a node on screen, in pixels, from which touch shows handles. */
+const TOUCH_HANDLE_MIN_NODE_SIZE = 64
+
+function nodeName(node: BoardNode | undefined): string {
+  if (!node) return 'unknown node'
+  const text = (
+    node.type === 'text'
+      ? node.text
+      : node.type === 'group'
+        ? node.label
+        : undefined
+  )
+    ?.replace(/\s+/g, ' ')
+    .trim()
+  if (!text)
+    return node.type === 'text' ? 'empty text node' : `${node.type} node`
+  return text.length > 60 ? `${text.slice(0, 60)}…` : text
+}
+
 export const BoardConnectionLayer = defineComponent({
   name: 'BoardConnectionLayer',
   props: {
@@ -77,6 +97,7 @@ export const BoardConnectionLayer = defineComponent({
       hoveredNodeHandle,
       selectedEdgeId,
       openMenu,
+      touchInput,
     } = selectionState
     const pendingDrag = shallowRef<PendingConnectionDrag | null>(null)
     const dragState = shallowRef<ConnectionDragState | null>(null)
@@ -101,6 +122,7 @@ export const BoardConnectionLayer = defineComponent({
     })
 
     const {
+      selectEdge,
       onEdgePointerDown,
       beginLabelEdit,
       commitLabelEdit,
@@ -109,7 +131,7 @@ export const BoardConnectionLayer = defineComponent({
       setDirectionality,
       applyEdgeColor,
       resetEndpointAnchor,
-      deleteEdge,
+      deleteEdge: removeEdge,
       commitDrag,
     } = createConnectionActions({
       getEngine: () => engine.value,
@@ -125,6 +147,89 @@ export const BoardConnectionLayer = defineComponent({
         labelDraft,
         openMenu,
       },
+    })
+
+    function edgeElement(edgeId: string): SVGGElement | undefined {
+      return Array.from(
+        injected.rootElement.value?.querySelectorAll<SVGGElement>(
+          'g[data-connection-edge]',
+        ) ?? [],
+      ).find((element) => element.dataset.connectionEdge === edgeId)
+    }
+
+    /** Delete, and keep the keyboard focus on the board. */
+    function deleteEdge(edgeId: string): void {
+      const root = injected.rootElement.value
+      const hadFocus = root?.contains(document.activeElement)
+      removeEdge(edgeId)
+      if (hadFocus) root?.focus({ preventScroll: true })
+    }
+
+    /** Close the label editor; Enter and Escape give the focus back to the edge. */
+    function finishLabelEdit(finish: () => void): void {
+      const edgeId = editingEdgeId.value
+      const hadFocus =
+        edgeId !== null &&
+        document.activeElement?.getAttribute('data-connection-label-input') ===
+          edgeId
+      finish()
+      if (edgeId && hadFocus) {
+        void nextTick(() => edgeElement(edgeId)?.focus({ preventScroll: true }))
+      }
+    }
+
+    // All connections are one tab stop: the selected one, or the first.
+    const tabStopEdgeId = computed(() => {
+      const selected = selectedEdgeId.value
+      if (selected && entryById.value.has(selected)) return selected
+      const first = entries.value[0]
+      return first ? String(first.edge.id) : null
+    })
+
+    function edgeAccessibleLabel({ edge }: EdgeRenderEntry): string {
+      const nodes = injected.$nodes.value
+      const label = `from ${nodeName(nodes.get(edge.from))} to ${nodeName(nodes.get(edge.to))}`
+      return [
+        edge.label,
+        label,
+        selectedEdgeId.value === String(edge.id) ? 'selected' : '',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    }
+
+    function onEdgeKeydown(edgeId: string, event: KeyboardEvent): void {
+      if (event.target !== event.currentTarget) return
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const step =
+        event.key === 'ArrowRight' || event.key === 'ArrowDown'
+          ? 1
+          : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+            ? -1
+            : 0
+      if (!step && event.key !== 'Enter') return
+      event.preventDefault()
+      event.stopPropagation()
+      if (!step) {
+        beginLabelEdit(edgeId)
+        return
+      }
+      const ids = entries.value.map((entry) => String(entry.edge.id))
+      const next = ids[(ids.indexOf(edgeId) + step + ids.length) % ids.length]
+      if (next) edgeElement(next)?.focus()
+    }
+
+    // A finger does not hover: the selected node shows its handles instead. A
+    // small node shows none, because they would cover it and it could not be moved.
+    const handleNodeId = computed<NodeId | null>(() => {
+      if (!touchInput.value) return hoveredNodeId.value
+      const [id, ...others] = injected.$selection.value
+      const node = id && !others.length ? injected.$nodes.value.get(id) : null
+      return node &&
+        Math.min(node.width, node.height) * injected.$camera.value.z >=
+          TOUCH_HANDLE_MIN_NODE_SIZE
+        ? node.id
+        : null
     })
 
     watch(entries, (current) => {
@@ -191,6 +296,7 @@ export const BoardConnectionLayer = defineComponent({
       dragState,
       hotspotThickness,
       hotspotCornerClearance,
+      selectEdge,
       commitDrag,
     })
 
@@ -244,6 +350,8 @@ export const BoardConnectionLayer = defineComponent({
       return h(
         'g',
         {
+          // Keeps the element that captured the pointer while a drag starts.
+          key: `create-${nodeId}-${side}`,
           'data-board-interactive': 'true',
           'data-connection-interactive': 'true',
           'data-connection-create-handle': 'true',
@@ -348,19 +456,17 @@ export const BoardConnectionLayer = defineComponent({
               hoveredNodeHandle.value.side,
             )
           : null
+      const nodeId = handleNodeId.value
       const hoveredNodeHandles =
-        hoveredNodeId.value &&
-        (!activeCreate || hoveredNodeId.value !== activeCreate.sourceNodeId)
+        nodeId && (!activeCreate || nodeId !== activeCreate.sourceNodeId)
           ? (['top', 'right', 'bottom', 'left'] as const)
               .filter(
                 (side) =>
                   !hoveredNodeHandle.value ||
-                  hoveredNodeHandle.value.nodeId !== hoveredNodeId.value ||
+                  hoveredNodeHandle.value.nodeId !== nodeId ||
                   hoveredNodeHandle.value.side !== side,
               )
-              .map((side) =>
-                renderCreateHandle(hoveredNodeId.value as NodeId, side),
-              )
+              .map((side) => renderCreateHandle(nodeId, side))
           : []
       const selectedEntry =
         selectedEdgeId.value && !activeReconnect
@@ -426,8 +532,8 @@ export const BoardConnectionLayer = defineComponent({
         onUpdateDraft: (value: string) => {
           labelDraft.value = value
         },
-        onCommitEdit: commitLabelEdit,
-        onCancelEdit: cancelLabelEdit,
+        onCommitEdit: () => finishLabelEdit(commitLabelEdit),
+        onCancelEdit: () => finishLabelEdit(cancelLabelEdit),
       })
     }
 
@@ -474,7 +580,17 @@ export const BoardConnectionLayer = defineComponent({
       return h(
         'g',
         {
+          key: `edge-${edgeId}`,
           'data-connection-edge-id': edgeId,
+          'data-connection-edge': edgeId,
+          tabindex: tabStopEdgeId.value === edgeId ? 0 : -1,
+          role: 'group',
+          'aria-roledescription': 'connection',
+          'aria-label': edgeAccessibleLabel(entry),
+          onFocus: () => {
+            if (selectedEdgeId.value !== edgeId) selectEdge(edgeId)
+          },
+          onKeydown: (event: KeyboardEvent) => onEdgeKeydown(edgeId, event),
         },
         [
           visibleContent,

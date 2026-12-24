@@ -59,9 +59,8 @@ function runConnectionCommand<T>(fn: () => T): T | undefined {
 export function createConnectionActions(deps: ConnectionActionsDeps) {
   const state = deps.state
 
-  function onEdgePointerDown(edgeId: string, event: PointerEvent): void {
-    event.preventDefault()
-    event.stopPropagation()
+  /** Make a connection the only selected thing on the board. */
+  function selectEdge(edgeId: string): void {
     if (state.editingEdgeId.value && state.editingEdgeId.value !== edgeId) {
       commitLabelEdit()
     }
@@ -69,6 +68,12 @@ export function createConnectionActions(deps: ConnectionActionsDeps) {
     state.selectedEdgeId.value = edgeId
     state.hoveredEdgeId.value = edgeId
     state.hoveredNodeHandle.value = null
+  }
+
+  function onEdgePointerDown(edgeId: string, event: PointerEvent): void {
+    event.preventDefault()
+    event.stopPropagation()
+    selectEdge(edgeId)
   }
 
   function beginLabelEdit(edgeId: string): void {
@@ -250,8 +255,7 @@ export function createConnectionActions(deps: ConnectionActionsDeps) {
     })
     if (!committed) return
     if (!created) return
-    state.selectedEdgeId.value = String(created.id)
-    state.hoveredEdgeId.value = String(created.id)
+    selectEdge(String(created.id))
   }
 
   function commitDrag(active: ConnectionDragState): void {
@@ -260,6 +264,7 @@ export function createConnectionActions(deps: ConnectionActionsDeps) {
   }
 
   return {
+    selectEdge,
     onEdgePointerDown,
     beginLabelEdit,
     commitLabelEdit,

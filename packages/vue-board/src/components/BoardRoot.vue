@@ -2,6 +2,7 @@
 import {
   computed,
   markRaw,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   provide,
@@ -26,6 +27,7 @@ import {
 } from '@lupinum/board-core'
 import { createBoardEngine } from '@lupinum/board-core'
 import { boardEngineKey } from '../context.js'
+import { isEventOwnedByBoardRoot } from '../eventTargets.js'
 import { type BoardGridOptions, type BoardRendererRegistry } from '../grid.js'
 import { useViewportSize } from '../composables/useViewportSize.js'
 import { useResolvedGrid } from '../composables/useResolvedGrid.js'
@@ -258,6 +260,49 @@ const { onKeyDown, onKeyUp } = useKeyboardShortcuts({
   spacePressed,
 })
 
+/**
+ * The browser can scroll the root (focus, find in page). Move the camera by that
+ * distance instead: a scrolled root shifts the content without the engine knowing.
+ */
+function onRootScroll(): void {
+  const root = rootElement.value
+  if (!root || (root.scrollLeft === 0 && root.scrollTop === 0)) return
+  const { scrollLeft, scrollTop } = root
+  root.scrollLeft = 0
+  root.scrollTop = 0
+  engine.panBy(scrollLeft, scrollTop)
+}
+
+/** Pan so that a node or connection that the keyboard focused is in view. */
+async function revealFocused(event: FocusEvent): Promise<void> {
+  const root = rootElement.value
+  const target = event.target
+  if (!root || !(target instanceof Element)) return
+  if (!isEventOwnedByBoardRoot(target, root)) return
+  if (!target.matches('[data-node-id], [data-connection-edge]')) return
+  if (!target.matches(':focus-visible')) return
+
+  await nextTick()
+  // The browser may have scrolled for the same focus; the camera does it here.
+  root.scrollLeft = 0
+  root.scrollTop = 0
+  const view = root.getBoundingClientRect()
+  const item = target.getBoundingClientRect()
+  const dx = revealDistance(item.left - view.left, item.width, view.width)
+  const dy = revealDistance(item.top - view.top, item.height, view.height)
+  if (dx || dy) engine.panBy(dx, dy)
+}
+
+/** Screen pixels to pan on one axis; an item larger than the view stays put. */
+function revealDistance(start: number, size: number, viewSize: number): number {
+  // Room for the toolbar above a selected item.
+  const margin = 80
+  if (size >= viewSize) return 0
+  if (start < 0) return start - margin
+  const hidden = start + size - viewSize
+  return hidden > 0 ? hidden + margin : 0
+}
+
 function resolveRenderer(node: BoardNodeState): Component | null {
   return renderersRef.value[node.type] ?? props.fallbackRenderer
 }
@@ -303,6 +348,8 @@ onBeforeUnmount(() => {
     @keyup="onKeyUp"
     @contextmenu="onContextMenu"
     @paste="onPaste"
+    @scroll="onRootScroll"
+    @focusin="revealFocused"
   >
     <BoardGrid v-if="grid !== false" />
     <BoardViewport>
