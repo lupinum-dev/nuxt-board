@@ -2,4 +2,4 @@
 '@lupinum/vue-board': patch
 ---
 
-Pan large boards without re-rendering every visible node on each frame.
+Fix panning on large boards: it no longer re-renders every visible node on each frame.
