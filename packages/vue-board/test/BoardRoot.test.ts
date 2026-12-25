@@ -836,6 +836,24 @@ describe('BoardRoot', () => {
     expect(engine.getState().interaction.mode).toBe('idle')
   })
 
+  it('opens the editor with text that changed just before the edit', async () => {
+    const engine = createBoardEngine()
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    await flushBoardRootSnapshot()
+
+    engine.updateNode(node.id, { text: 'Server' })
+    engine.beginTextEdit(node.id)
+    await flushBoardRootSnapshot()
+
+    expect(wrapper.find('textarea').element.value).toBe('Server')
+    await wrapper.find('textarea').trigger('blur')
+    expect(engine.getNode(node.id)).toMatchObject({ text: 'Server' })
+  })
+
   it('keeps the keyboard focus on the board after editing and deleting', async () => {
     const engine = createBoardEngine({ plugins: [historyPlugin()] })
     const node = engine.createNode({ type: 'text', text: 'Before' })

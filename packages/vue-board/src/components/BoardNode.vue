@@ -86,6 +86,8 @@ watch(
   () => props.editing,
   (editing) => {
     if (editing) {
+      // The node can change in the same update that starts the edit.
+      draft.value = getTextContent(props.node)
       nextTick(() => {
         textareaRef.value?.focus()
         textareaRef.value?.select()
