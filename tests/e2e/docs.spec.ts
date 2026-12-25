@@ -49,13 +49,13 @@ test('renders the documentation landing page and primary navigation', async ({
 })
 
 test('navigates through solutions and reference', async ({ page }) => {
-  const errors = await openDocs(page, '/docs/solutions/planning-board')
+  const errors = await openDocs(page, '/docs/planning-board')
   await expect(
     page.getByRole('heading', { name: 'Planning Board' }),
   ).toBeVisible()
   await expect(page.locator('.board-root').first()).toBeVisible()
 
-  await openDocs(page, '/docs/reference/board-core')
+  await openDocs(page, '/docs/board-core')
   await expect(
     page.getByRole('heading', { name: '@lupinum/board-core' }),
   ).toBeVisible()
@@ -64,7 +64,7 @@ test('navigates through solutions and reference', async ({ page }) => {
 })
 
 test('exposes command state and publication order', async ({ page }) => {
-  const errors = await openDocs(page, '/docs/evaluate/how-nuxt-board-works')
+  const errors = await openDocs(page, '/docs/how-nuxt-board-works')
   await page.getByRole('button', { name: 'Rename card' }).click()
   await expect(page.getByText('command:after', { exact: true })).toBeVisible()
   await expect(
@@ -74,10 +74,7 @@ test('exposes command state and publication order', async ({ page }) => {
 })
 
 test('shows atomic failure without changing the document', async ({ page }) => {
-  const errors = await openDocs(
-    page,
-    '/docs/understand-the-system/commands-and-transactions',
-  )
+  const errors = await openDocs(page, '/docs/commands-and-transactions')
   await page.getByRole('button', { name: 'Run failing batch' }).click()
   await expect(page.getByText(/BoardConflictError/)).toBeVisible()
   await expect(
@@ -89,10 +86,7 @@ test('shows atomic failure without changing the document', async ({ page }) => {
 test('switches renderers without changing the node record', async ({
   page,
 }) => {
-  const errors = await openDocs(
-    page,
-    '/docs/start-building/customize-your-first-node',
-  )
+  const errors = await openDocs(page, '/docs/customize-your-first-node')
   await page.getByRole('button', { name: 'Task card' }).click()
   await expect(
     page.getByLabel('Live inspector').getByText(/"type": "text"/),
@@ -108,10 +102,7 @@ test('switches renderers without changing the node record', async ({
 test('reports invalid persistence input without an uncaught error', async ({
   page,
 }) => {
-  const errors = await openDocs(
-    page,
-    '/docs/understand-the-system/persistence-and-json-canvas',
-  )
+  const errors = await openDocs(page, '/docs/persistence-and-json-canvas')
   await page.getByRole('button', { name: 'Load invalid JSON' }).click()
   await page.getByRole('button', { name: 'Validate and import' }).click()
   await expect(page.getByRole('alert')).toBeVisible()
@@ -121,10 +112,7 @@ test('reports invalid persistence input without an uncaught error', async ({
 
 test('stacks lab inspectors below the stage on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  const errors = await openDocs(
-    page,
-    '/docs/understand-the-system/document-and-session-state',
-  )
+  const errors = await openDocs(page, '/docs/document-and-session-state')
   const workspace = page.locator('.docs-lab__workspace')
   const columns = await workspace.evaluate((element) =>
     getComputedStyle(element).gridTemplateColumns.split(' '),

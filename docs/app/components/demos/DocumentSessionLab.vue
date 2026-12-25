@@ -90,7 +90,7 @@ onBeforeUnmount(() => disposers.forEach((dispose) => dispose()))
     </template>
     <template #code>
       <CodePreview
-        code="// Rendering reads effective runtime state\nengine.$nodes.subscribe(render)\n\n// Persistence reads committed document state\nconst document = engine.exportDocument()"
+        :code="`// Rendering reads effective runtime state\nengine.$nodes.subscribe(render)\n\n// Persistence reads committed document state\nconst document = engine.exportDocument()`"
       />
     </template>
   </DocsLab>

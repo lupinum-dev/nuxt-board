@@ -52,7 +52,7 @@ The package exports the board components and composables. Keep the engine instan
 
 ## Documentation
 
-Read the [Vue package reference](https://nuxt-board.lupinum.com/docs/reference/vue-board).
+Read the [Vue package reference](https://nuxt-board.lupinum.com/docs/vue-board).
 
 ## Agent setup
 

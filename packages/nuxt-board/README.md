@@ -54,7 +54,7 @@ The module auto-imports the board components, composables, `createBoardEngine`, 
 
 ## Documentation
 
-Read the [Nuxt module reference](https://nuxt-board.lupinum.com/docs/reference/nuxt-board).
+Read the [Nuxt module reference](https://nuxt-board.lupinum.com/docs/nuxt-board).
 
 ## Agent setup
 

@@ -49,7 +49,7 @@ The package exports the history plugin and its typed history controls.
 
 ## Documentation
 
-Read the [history reference](https://nuxt-board.lupinum.com/docs/reference/history).
+Read the [history reference](https://nuxt-board.lupinum.com/docs/history).
 
 ## Agent setup
 

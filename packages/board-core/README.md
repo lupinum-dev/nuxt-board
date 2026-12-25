@@ -46,7 +46,7 @@ The `@lupinum/board-core/internal` subpath is only for separately published firs
 
 ## Documentation
 
-Read the [board core reference](https://nuxt-board.lupinum.com/docs/reference/board-core).
+Read the [board core reference](https://nuxt-board.lupinum.com/docs/board-core).
 
 ## Agent setup
 

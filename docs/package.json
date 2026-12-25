@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
+    "check": "nuxt prepare && ginko check",
     "dev": "nuxt dev",
     "lint": "nuxt prepare && eslint .",
     "preview": "nuxt preview",
@@ -13,17 +14,20 @@
     "@lupinum/board-connections": "workspace:*",
     "@lupinum/board-core": "workspace:*",
     "@lupinum/board-history": "workspace:*",
-    "@lupinum/ginko-content": "1.0.0-beta.5",
-    "@lupinum/ginko-docs": "0.4.0-rc.8",
+    "@lupinum/ginko": "0.20.0",
+    "@lupinum/ginko-content": "0.20.0",
+    "@lupinum/ginko-docs": "0.20.0",
+    "@lupinum/ginko-i18n": "0.20.0",
     "@lupinum/vue-board": "workspace:*",
-    "nuxt": "4.6.4",
+    "nuxt": "4.7.1",
     "@lupinum/nuxt-board": "workspace:*",
-    "vue": "3.5.42",
-    "vue-router": "5.3.0"
+    "vue": "3.5.48"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.16.0",
+    "@tailwindcss/vite": "^4.3.2",
     "eslint": "^10.7.0",
+    "tailwindcss": "^4.3.2",
     "typescript": "^5.9.3",
     "vue-tsc": "^3.3.7"
   }
