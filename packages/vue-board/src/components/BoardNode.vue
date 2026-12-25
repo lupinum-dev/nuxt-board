@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import type { BoardNode, ResizeHandle } from '@lupinum/board-core'
 import { isBoardInteractiveEventTarget } from '../eventTargets.js'
 import { useBoardEngine } from '../useBoardEngine.js'
@@ -16,10 +16,11 @@ const props = defineProps<{
 }>()
 
 const slots = useSlots()
-const { engine } = useBoardEngine()
+const { engine, rootElement } = useBoardEngine()
 const handles: ResizeHandle[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
 const draft = ref(getTextContent(props.node))
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const nodeElement = ref<HTMLElement | null>(null)
 
 const style = computed(() => ({
   left: `${props.node.x}px`,
@@ -91,9 +92,20 @@ watch(
       })
     } else {
       draft.value = getTextContent(props.node)
+      // Before the update removes the editor: Enter and Escape keep the focus here.
+      if (document.activeElement === textareaRef.value) {
+        nodeElement.value?.focus({ preventScroll: true })
+      }
     }
   },
 )
+
+// A deleted node must not drop the keyboard user out of the board.
+onBeforeUnmount(() => {
+  if (nodeElement.value?.contains(document.activeElement)) {
+    rootElement.value?.focus({ preventScroll: true })
+  }
+})
 
 function commit(): void {
   runBoardCommand(() => engine.commitTextEdit(props.node.id, draft.value))
@@ -143,6 +155,7 @@ function getTextContent(node: BoardNode): string {
 
 <template>
   <article
+    ref="nodeElement"
     class="board-node"
     :class="{
       'is-selected': selected,

@@ -836,6 +836,58 @@ describe('BoardRoot', () => {
     expect(engine.getState().interaction.mode).toBe('idle')
   })
 
+  it('keeps the keyboard focus on the board after editing and deleting', async () => {
+    const engine = createBoardEngine({ plugins: [historyPlugin()] })
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    await flushBoardRootSnapshot()
+    const element = wrapper.find<HTMLElement>(`[data-node-id="${node.id}"]`)
+    const depth = engine.plugins.history.getState().undoDepth
+
+    for (const key of ['Escape', 'Enter']) {
+      element.element.focus()
+      await element.trigger('keydown', { key: 'Enter' })
+      await flushBoardRootSnapshot()
+      const editor = wrapper.find('textarea')
+      expect(document.activeElement).toBe(editor.element)
+      await editor.setValue('Typed')
+      await editor.trigger('keydown', { key, ctrlKey: true })
+      await flushBoardRootSnapshot()
+      expect(document.activeElement).toBe(element.element)
+    }
+    expect(engine.getNode(node.id).text).toBe('Typed')
+    expect(engine.plugins.history.getState().undoDepth).toBe(depth + 1)
+
+    await element.trigger('keydown', { key: 'Delete' })
+    await flushBoardRootSnapshot()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  it('keeps the keyboard focus on the board after a toolbar action', async () => {
+    const engine = createBoardEngine()
+    engine.createNode({ type: 'text', text: 'Node' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    await flushBoardRootSnapshot()
+
+    const colour = wrapper.find('[data-node-color-menu-button="true"]')
+    await colour.trigger('click')
+    await flushBoardRootSnapshot()
+    await wrapper.find('[data-node-color-option="6"]').trigger('click')
+    expect(document.activeElement).toBe(colour.element)
+
+    const remove = wrapper.find<HTMLElement>('[aria-label="Remove"]')
+    remove.element.focus()
+    await remove.trigger('click')
+    await flushBoardRootSnapshot()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
   it('leaves keyboard events from embedded controls to the control', async () => {
     const engine = createBoardEngine()
     const node = engine.createNode({
