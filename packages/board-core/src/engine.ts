@@ -1650,6 +1650,7 @@ export function createBoardEngine<
     },
     pasteClipboard(offset = { x: grid.size, y: grid.size }) {
       return runCommand('pasteClipboard', [offset], () => {
+        if (clipboard.length === 0) return []
         const duplicated = duplicateForest(clipboard, offset)
         copyNodePassthrough(duplicated.idMap, clipboardPassthrough)
         const created = duplicated.nodes
