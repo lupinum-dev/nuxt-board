@@ -866,6 +866,26 @@ describe('BoardRoot', () => {
     expect(document.activeElement).toBe(wrapper.element)
   })
 
+  it('closes the editor quietly when the edited node is deleted elsewhere', async () => {
+    const engine = createBoardEngine()
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const errors = vi.fn()
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+      global: { config: { errorHandler: errors } },
+    })
+    engine.beginTextEdit(node.id)
+    await flushBoardRootSnapshot()
+    await wrapper.find('textarea').setValue('Typed')
+
+    engine.deleteNode(node.id)
+    await flushBoardRootSnapshot()
+
+    expect(errors).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
   it('keeps the keyboard focus on the board after a toolbar action', async () => {
     const engine = createBoardEngine()
     engine.createNode({ type: 'text', text: 'Node' })

@@ -108,6 +108,15 @@ onBeforeUnmount(() => {
 })
 
 function commit(): void {
+  // The editor also blurs when the edit already ended or the node was deleted.
+  const interaction = engine.$interaction.get()
+  if (
+    interaction.mode !== 'editing-text' ||
+    interaction.nodeId !== props.node.id ||
+    !engine.findNode(props.node.id)
+  ) {
+    return
+  }
   runBoardCommand(() => engine.commitTextEdit(props.node.id, draft.value))
 }
 
