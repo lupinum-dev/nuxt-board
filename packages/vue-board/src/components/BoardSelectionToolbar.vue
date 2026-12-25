@@ -5,7 +5,8 @@ import { BOARD_COLOR_PRESETS } from '../nodeColors.js'
 import { useBoardEngine } from '../useBoardEngine.js'
 import { runBoardCommand } from '../composables/runBoardCommand.js'
 
-const { engine, $camera, $nodes, $selection, $interaction } = useBoardEngine()
+const { engine, rootElement, $camera, $nodes, $selection, $interaction } =
+  useBoardEngine()
 const paletteOpen = ref(false)
 const paletteButton = ref<HTMLButtonElement | null>(null)
 const palette = ref<HTMLElement | null>(null)
@@ -77,11 +78,14 @@ function applyColor(color: BoardColorPreset | undefined): void {
     }
   })
   paletteOpen.value = false
+  paletteButton.value?.focus()
 }
 
 function removeSelected(event: MouseEvent): void {
   stop(event)
   runBoardCommand(() => engine.deleteSelected())
+  // The toolbar disappears with the selection.
+  rootElement.value?.focus({ preventScroll: true })
 }
 
 function togglePalette(event: MouseEvent): void {

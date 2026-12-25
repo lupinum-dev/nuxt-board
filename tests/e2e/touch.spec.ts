@@ -224,3 +224,69 @@ test('a finger draws a connection from the selected node', async ({
 
   await expect.poll(readEdges).toEqual([...before, { from, to }])
 })
+
+test('a finger drags a card by its text', async ({ context, page }) => {
+  await openBoard(page)
+  const readNode = () =>
+    page.evaluate(() => {
+      const { engine } = (
+        window as unknown as {
+          __boardPlayground: {
+            engine: {
+              getState: () => {
+                nodes: Map<string, { id: string; x: number; y: number }>
+              }
+            }
+          }
+        }
+      ).__boardPlayground
+      const { id, x, y } = [...engine.getState().nodes.values()][5]!
+      return { id, x, y }
+    })
+  await page.evaluate(() => {
+    const { engine } = (
+      window as unknown as {
+        __boardPlayground: {
+          engine: {
+            getState: () => { nodes: Map<string, { x: number; y: number }> }
+            zoomTo: (zoom: number) => Promise<void>
+            panTo: (point: { x: number; y: number }) => Promise<void>
+          }
+        }
+      }
+    ).__boardPlayground
+    const node = [...engine.getState().nodes.values()][5]!
+    void engine.zoomTo(0.8)
+    void engine.panTo({ x: node.x - 40, y: node.y - 80 })
+  })
+  const before = await readNode()
+  const content = page.locator(
+    `[data-node-id="${before.id}"] .board-node__content`,
+  )
+  const box = (await content.boundingBox())!
+  const x = box.x + 30
+  const y = box.y + 30
+  const session = await context.newCDPSession(page)
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ id: 1, x, y }],
+  })
+  // Several moves: the browser takes a touch over after the first one.
+  for (let step = 1; step <= 5; step += 1) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ id: 1, x: x + step * 16, y: y + step * 16 }],
+    })
+  }
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+
+  await expect
+    .poll(async () => {
+      const after = await readNode()
+      return [after.x - before.x, after.y - before.y]
+    })
+    .toEqual([100, 100])
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import type { BoardNode, ResizeHandle } from '@lupinum/board-core'
 import { isBoardInteractiveEventTarget } from '../eventTargets.js'
 import { useBoardEngine } from '../useBoardEngine.js'
@@ -16,10 +16,11 @@ const props = defineProps<{
 }>()
 
 const slots = useSlots()
-const { engine } = useBoardEngine()
+const { engine, rootElement } = useBoardEngine()
 const handles: ResizeHandle[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
 const draft = ref(getTextContent(props.node))
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const nodeElement = ref<HTMLElement | null>(null)
 
 const style = computed(() => ({
   left: `${props.node.x}px`,
@@ -75,7 +76,8 @@ const editorHelp = computed(() =>
 watch(
   () => props.node,
   (node) => {
-    draft.value = getTextContent(node)
+    // An update from elsewhere must not replace what the user is typing.
+    if (!props.editing) draft.value = getTextContent(node)
   },
   { deep: true },
 )
@@ -84,17 +86,41 @@ watch(
   () => props.editing,
   (editing) => {
     if (editing) {
+      // The node can change in the same update that starts the edit.
+      draft.value = getTextContent(props.node)
       nextTick(() => {
         textareaRef.value?.focus()
         textareaRef.value?.select()
       })
     } else {
       draft.value = getTextContent(props.node)
+      // Before the update removes the editor: Enter and Escape keep the focus here.
+      if (document.activeElement === textareaRef.value) {
+        // Focus selects the node, so it must not go back to one that lost the selection.
+        const target = props.selected ? nodeElement.value : rootElement.value
+        target?.focus({ preventScroll: true })
+      }
     }
   },
 )
 
+// A deleted node must not drop the keyboard user out of the board.
+onBeforeUnmount(() => {
+  if (nodeElement.value?.contains(document.activeElement)) {
+    rootElement.value?.focus({ preventScroll: true })
+  }
+})
+
 function commit(): void {
+  // The editor also blurs when the edit already ended or the node was deleted.
+  const interaction = engine.$interaction.get()
+  if (
+    interaction.mode !== 'editing-text' ||
+    interaction.nodeId !== props.node.id ||
+    !engine.findNode(props.node.id)
+  ) {
+    return
+  }
   runBoardCommand(() => engine.commitTextEdit(props.node.id, draft.value))
 }
 
@@ -142,6 +168,7 @@ function getTextContent(node: BoardNode): string {
 
 <template>
   <article
+    ref="nodeElement"
     class="board-node"
     :class="{
       'is-selected': selected,
@@ -313,6 +340,8 @@ function getTextContent(node: BoardNode): string {
 }
 
 .board-node__content {
+  /* It can scroll, so it does not take over "none" from the board root. */
+  touch-action: none;
   display: flex;
   align-items: flex-start;
   line-height: 1.45;

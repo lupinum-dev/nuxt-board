@@ -1,5 +1,5 @@
 import { validateState } from '../invariants.js'
-import { isBoardColorPreset } from '../colors.js'
+import { isCanvasColor } from '../colors.js'
 import { DEFAULT_CAMERA, DEFAULT_GRID } from '../state/types.js'
 import { normalizeExistingNode } from '../state/initial.js'
 import { BoardInputError } from '../errors.js'
@@ -146,11 +146,7 @@ export function withNodeFields(
 }
 
 function validateJsonCanvasNodeFields(node: JsonCanvasNode): void {
-  if (
-    node.color !== undefined &&
-    !isBoardColorPreset(node.color) &&
-    !/^#[0-9a-fA-F]{6}$/.test(node.color)
-  ) {
+  if (node.color !== undefined && !isCanvasColor(node.color)) {
     throw new BoardInputError(
       `Invalid board document: node "${node.id}" has invalid color.`,
     )
@@ -182,7 +178,7 @@ function jsonNodeToBoardNode(
         parentId?: string
       }
     | undefined,
-  index: number,
+  fallbackZIndex: () => number,
 ): BoardNode {
   validateJsonCanvasNodeFields(node)
   const base = {
@@ -193,7 +189,7 @@ function jsonNodeToBoardNode(
     width: node.width,
     height: node.height,
     ...(node.color !== undefined ? { color: node.color } : {}),
-    zIndex: Number.isFinite(meta?.zIndex) ? meta!.zIndex! : index + 1,
+    zIndex: meta?.zIndex ?? fallbackZIndex(),
     locked: Boolean(meta?.locked),
     visible: meta?.visible !== false,
     ...(typeof meta?.parentId === 'string'
@@ -728,9 +724,18 @@ export function documentToSnapshot(
   document: JsonCanvasDocument,
 ): InternalBoardSnapshot {
   const metadata = getDocumentMetadata(document)
-  const nodes = document.nodes.map((node, index) =>
+  // Another tool can add nodes without board metadata. They go on top, in document order.
+  let topZIndex = document.nodes.reduce(
+    (max, node) => Math.max(max, metadata?.nodes?.[node.id]?.zIndex ?? 0),
+    0,
+  )
+  const nodes = document.nodes.map((node) =>
     normalizeExistingNode(
-      jsonNodeToBoardNode(node, metadata?.nodes?.[node.id], index),
+      jsonNodeToBoardNode(
+        node,
+        metadata?.nodes?.[node.id],
+        () => (topZIndex = Math.floor(topZIndex) + 1),
+      ),
     ),
   )
   const nodeIds = new Set(nodes.map((node) => node.id))
@@ -746,9 +751,10 @@ export function documentToSnapshot(
         )
         .map((id) => id as NodeId)
     : []
-  const nextZIndex =
-    metadata?.nextZIndex ??
-    nodes.reduce((max, node) => Math.max(max, node.zIndex), 0) + 1
+  const nextZIndex = Math.max(
+    metadata?.nextZIndex ?? 1,
+    Math.floor(topZIndex) + 1,
+  )
   const camera = { ...DEFAULT_CAMERA, ...(metadata?.camera ?? {}) }
 
   const snapshot: InternalBoardSnapshot = {

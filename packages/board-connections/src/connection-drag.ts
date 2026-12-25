@@ -144,10 +144,19 @@ export function useConnectionDrag(options: ConnectionDragOptions) {
       if (dragState.value?.pointerId === event.pointerId) dragState.value = null
     }
 
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      pendingDrag.value = null
+      dragState.value = null
+    }
+
+    window.addEventListener('keydown', handleKeydown, true)
     window.addEventListener('pointermove', handleMove)
     window.addEventListener('pointerup', handleUp)
     window.addEventListener('pointercancel', handleCancel)
     onCleanup(() => {
+      window.removeEventListener('keydown', handleKeydown, true)
       window.removeEventListener('pointermove', handleMove)
       window.removeEventListener('pointerup', handleUp)
       window.removeEventListener('pointercancel', handleCancel)

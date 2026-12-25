@@ -96,6 +96,14 @@ export default defineNuxtModule<ModuleOptions>({
       nuxt.options.css.push('@lupinum/vue-board/style.css')
     }
 
+    // Nitro can give external packages a second copy of Vue on the server. The
+    // HTML then has no scope ids, so no component style matches.
+    nuxt.options.build.transpile.push(
+      '@lupinum/vue-board',
+      '@lupinum/board-connections',
+      '@lupinum/board-history',
+    )
+
     if (options.autoImportComponents !== false) {
       for (const name of BOARD_COMPONENTS) {
         addComponent({

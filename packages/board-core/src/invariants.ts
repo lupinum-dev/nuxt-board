@@ -1,3 +1,4 @@
+import { isCanvasColor } from './colors.js'
 import type {
   BoardState,
   BoardNode,
@@ -162,6 +163,31 @@ function validateNode(
   }
   if (node.width <= 0 || node.height <= 0) {
     push('node.size', `Node ${node.id} must have positive width and height.`)
+  }
+  // The same rules as for an imported document: a board that saves must load again.
+  if (node.color !== undefined && !isCanvasColor(node.color)) {
+    push(
+      'node.color',
+      `Node ${node.id} has the invalid color "${String(node.color)}". Use a preset from "1" to "6" or a six-digit hex color such as "#0f766e".`,
+    )
+  }
+  const contentField =
+    node.type === 'text'
+      ? 'text'
+      : node.type === 'file'
+        ? 'file'
+        : node.type === 'link'
+          ? 'url'
+          : null
+  if (
+    contentField &&
+    typeof (node as unknown as Record<string, unknown>)[contentField] !==
+      'string'
+  ) {
+    push(
+      `node.${contentField}`,
+      `Node ${node.id} needs a string in "${contentField}".`,
+    )
   }
 }
 

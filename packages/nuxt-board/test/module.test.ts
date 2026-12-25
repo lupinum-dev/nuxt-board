@@ -30,7 +30,9 @@ function setupModule(
     autoImportComposables?: boolean
   } = {},
 ) {
-  const nuxt = { options: { css: [] as string[] } }
+  const nuxt = {
+    options: { css: [] as string[], build: { transpile: [] as string[] } },
+  }
   moduleDefinition.setup(options, nuxt)
   return nuxt
 }
@@ -109,7 +111,12 @@ describe('nuxt-board module registration', () => {
   )
 
   it('does not register the stylesheet twice', () => {
-    const nuxt = { options: { css: ['@lupinum/vue-board/style.css'] } }
+    const nuxt = {
+      options: {
+        css: ['@lupinum/vue-board/style.css'],
+        build: { transpile: [] },
+      },
+    }
     moduleDefinition.setup({}, nuxt)
 
     expect(nuxt.options.css).toEqual(['@lupinum/vue-board/style.css'])

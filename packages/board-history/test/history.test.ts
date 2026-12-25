@@ -912,6 +912,18 @@ describe('history plugin', () => {
     expect(engine.getNode(node.id).text).toBe('After')
   })
 
+  it('keeps redo and the selection when the board clipboard is empty', () => {
+    const engine = createBoardEngine({ plugins: [historyPlugin()] })
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    engine.updateNode(node.id, { text: 'After' })
+    engine.plugins.history.undo()
+
+    expect(engine.pasteClipboard()).toEqual([])
+
+    expect(engine.getSelection()).toEqual([node.id])
+    expect(engine.plugins.history.canRedo()).toBe(true)
+  })
+
   it('undoes and redoes edge reconnect updates', () => {
     const engine = createBoardEngine({
       plugins: [connectionsPlugin(), historyPlugin()],

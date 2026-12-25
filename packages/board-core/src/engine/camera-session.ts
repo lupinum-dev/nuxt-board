@@ -33,6 +33,10 @@ export function createCameraSession(deps: CameraSessionDeps) {
     validateCamera(target)
     animationToken += 1
     const token = animationToken
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      deps.setCamera(target)
+      return
+    }
     const start = { ...deps.getCamera() }
     const started = performance.now()
     const duration = 280

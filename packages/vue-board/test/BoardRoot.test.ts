@@ -814,6 +814,140 @@ describe('BoardRoot', () => {
     })
   })
 
+  it('keeps the typed text when the board changes from elsewhere', async () => {
+    const engine = createBoardEngine()
+    const other = engine.createNode({ type: 'text', x: 400, text: 'Other' })
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    engine.beginTextEdit(node.id)
+    await flushBoardRootSnapshot()
+    await wrapper.find('textarea').setValue('Typed')
+
+    engine.updateNode(other.id, { text: 'Changed' })
+    engine.batch(() => engine.updateNode(node.id, { x: 200 }))
+    await flushBoardRootSnapshot()
+
+    expect(wrapper.find('textarea').element.value).toBe('Typed')
+    await wrapper.find('textarea').trigger('blur')
+    expect(engine.getNode(node.id)).toMatchObject({ x: 200, text: 'Typed' })
+    expect(engine.getState().interaction.mode).toBe('idle')
+  })
+
+  it('opens the editor with text that changed just before the edit', async () => {
+    const engine = createBoardEngine()
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    await flushBoardRootSnapshot()
+
+    engine.updateNode(node.id, { text: 'Server' })
+    engine.beginTextEdit(node.id)
+    await flushBoardRootSnapshot()
+
+    expect(wrapper.find('textarea').element.value).toBe('Server')
+    await wrapper.find('textarea').trigger('blur')
+    expect(engine.getNode(node.id)).toMatchObject({ text: 'Server' })
+  })
+
+  it('keeps the keyboard focus on the board after editing and deleting', async () => {
+    const engine = createBoardEngine({ plugins: [historyPlugin()] })
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    await flushBoardRootSnapshot()
+    const element = wrapper.find<HTMLElement>(`[data-node-id="${node.id}"]`)
+    const depth = engine.plugins.history.getState().undoDepth
+
+    for (const [key, text, steps] of [
+      ['Escape', 'Before', 0],
+      ['Enter', 'Typed', 1],
+    ] as const) {
+      element.element.focus()
+      await element.trigger('keydown', { key: 'Enter' })
+      await flushBoardRootSnapshot()
+      const editor = wrapper.find('textarea')
+      expect(document.activeElement).toBe(editor.element)
+      await editor.setValue('Typed')
+      await editor.trigger('keydown', { key, ctrlKey: true })
+      await flushBoardRootSnapshot()
+      expect(document.activeElement).toBe(element.element)
+      expect(engine.getNode(node.id).text).toBe(text)
+      expect(engine.plugins.history.getState().undoDepth).toBe(depth + steps)
+    }
+
+    await element.trigger('keydown', { key: 'Delete' })
+    await flushBoardRootSnapshot()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  it('keeps a selection that ends a text edit', async () => {
+    const engine = createBoardEngine()
+    const edited = engine.createNode({ type: 'text', text: 'Edited' })
+    const other = engine.createNode({ type: 'text', text: 'Other' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    for (const ids of [[other.id], []]) {
+      engine.beginTextEdit(edited.id)
+      await flushBoardRootSnapshot()
+      expect(document.activeElement).toBe(wrapper.find('textarea').element)
+
+      engine.select(ids)
+      await flushBoardRootSnapshot()
+      expect([...engine.getState().selection]).toEqual(ids)
+    }
+  })
+
+  it('closes the editor quietly when the edited node is deleted elsewhere', async () => {
+    const engine = createBoardEngine()
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const errors = vi.fn()
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+      global: { config: { errorHandler: errors } },
+    })
+    engine.beginTextEdit(node.id)
+    await flushBoardRootSnapshot()
+    await wrapper.find('textarea').setValue('Typed')
+
+    engine.deleteNode(node.id)
+    await flushBoardRootSnapshot()
+
+    expect(errors).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  it('keeps the keyboard focus on the board after a toolbar action', async () => {
+    const engine = createBoardEngine()
+    engine.createNode({ type: 'text', text: 'Node' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    await flushBoardRootSnapshot()
+
+    const colour = wrapper.find('[data-node-color-menu-button="true"]')
+    await colour.trigger('click')
+    await flushBoardRootSnapshot()
+    await wrapper.find('[data-node-color-option="6"]').trigger('click')
+    expect(document.activeElement).toBe(colour.element)
+
+    const remove = wrapper.find<HTMLElement>('[aria-label="Remove"]')
+    remove.element.focus()
+    await remove.trigger('click')
+    await flushBoardRootSnapshot()
+    expect(document.activeElement).toBe(wrapper.element)
+  })
+
   it('leaves keyboard events from embedded controls to the control', async () => {
     const engine = createBoardEngine()
     const node = engine.createNode({

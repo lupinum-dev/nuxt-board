@@ -308,6 +308,46 @@ describe('BoardConnectionLayer drag interactions', () => {
     wrapper.unmount()
   })
 
+  it('creates no connection when Escape cancels the drag', async () => {
+    const engine = createBoardEngine({ plugins: [connectionsPlugin()] })
+    const box = { y: 40, width: 120, height: 80, text: 'Node' }
+    const source = engine.createNode({ ...box, x: 40 })
+    engine.createNode({ ...box, x: 320 })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      slots: { viewport: () => h(BoardConnectionLayer) },
+      attachTo: document.body,
+    })
+    await nextTick()
+    const pointer = async (
+      target: Element | Window,
+      type: string,
+      x: number,
+    ) => {
+      const init = { pointerId: 9, button: 0, clientX: x, clientY: 80 }
+      dispatchPointerEvent(target, type, init)
+      await nextTick()
+    }
+    engine.select(source.id)
+    await pointer(query('.board-root'), 'pointermove', 160)
+    await pointer(
+      query(
+        `[data-connection-node-id="${source.id}"][data-connection-side="right"]`,
+      ),
+      'pointerdown',
+      160,
+    )
+    await pointer(window, 'pointermove', 340)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    await pointer(window, 'pointermove', 345)
+    await pointer(window, 'pointerup', 345)
+
+    expect(engine.plugins.connections.getEdges()).toEqual([])
+    wrapper.unmount()
+  })
+
   it('can lock UI-created edges to manual endpoint anchors', async () => {
     const engine = createBoardEngine({
       plugins: [connectionsPlugin()],
