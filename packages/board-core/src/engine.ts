@@ -566,6 +566,11 @@ export function createBoardEngine<
     if (hadNodeOverrides) notifyNodesChanged()
   }
 
+  /** Text editing continues: the open editor holds a draft that is not in the document yet. */
+  function discardActiveGesture(): void {
+    if (state.interaction.mode !== 'editing-text') discardActiveInteraction()
+  }
+
   const { runCommand, runAsyncCommand } = createTransactionExecutor({
     assertAlive: assertCommandReady,
     runGuard: (name, args, metadata) => commandGuards.run(name, args, metadata),
@@ -602,7 +607,7 @@ export function createBoardEngine<
         state.interaction.mode === 'box-select' &&
         activeBoxSelectionBefore !== null
       if (metadata.history === 'record' && name !== 'endInteraction') {
-        discardActiveInteraction()
+        discardActiveGesture()
         if (restoresBoxSelection && historyBefore) {
           return {
             ...historyBefore,
@@ -1088,7 +1093,7 @@ export function createBoardEngine<
             const restoresBoxSelection =
               state.interaction.mode === 'box-select' &&
               activeBoxSelectionBefore !== null
-            discardActiveInteraction()
+            discardActiveGesture()
             if (restoresBoxSelection) {
               historyBefore = {
                 ...originalHistoryBefore,

@@ -814,6 +814,28 @@ describe('BoardRoot', () => {
     })
   })
 
+  it('keeps the typed text when the board changes from elsewhere', async () => {
+    const engine = createBoardEngine()
+    const other = engine.createNode({ type: 'text', x: 400, text: 'Other' })
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    engine.beginTextEdit(node.id)
+    await flushBoardRootSnapshot()
+    await wrapper.find('textarea').setValue('Typed')
+
+    engine.updateNode(other.id, { text: 'Changed' })
+    engine.batch(() => engine.updateNode(node.id, { x: 200 }))
+    await flushBoardRootSnapshot()
+
+    expect(wrapper.find('textarea').element.value).toBe('Typed')
+    await wrapper.find('textarea').trigger('blur')
+    expect(engine.getNode(node.id)).toMatchObject({ x: 200, text: 'Typed' })
+    expect(engine.getState().interaction.mode).toBe('idle')
+  })
+
   it('leaves keyboard events from embedded controls to the control', async () => {
     const engine = createBoardEngine()
     const node = engine.createNode({

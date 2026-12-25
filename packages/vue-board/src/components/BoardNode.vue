@@ -75,7 +75,8 @@ const editorHelp = computed(() =>
 watch(
   () => props.node,
   (node) => {
-    draft.value = getTextContent(node)
+    // An update from elsewhere must not replace what the user is typing.
+    if (!props.editing) draft.value = getTextContent(node)
   },
   { deep: true },
 )
