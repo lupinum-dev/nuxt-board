@@ -207,6 +207,18 @@ describe('board engine', () => {
     expect(() => createBoardEngine(options)).toThrow(BoardInputError)
   })
 
+  it('moves the camera at once when the user prefers reduced motion', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const engine = createBoardEngine()
+    const zooms: number[] = []
+    engine.on('camera:change', (camera) => zooms.push(camera.z))
+
+    await engine.zoomTo(2, true)
+
+    expect(zooms).toEqual([2])
+    vi.unstubAllGlobals()
+  })
+
   it('rejects non-finite camera and viewport inputs without changing state', () => {
     const engine = createBoardEngine()
     const camera = engine.getState().camera
