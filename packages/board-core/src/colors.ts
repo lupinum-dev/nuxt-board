@@ -1,4 +1,4 @@
-import type { BoardColorPreset } from './types.js'
+import type { BoardColorPreset, CanvasColor } from './types.js'
 
 export interface BoardColorOption {
   preset: BoardColorPreset
@@ -19,6 +19,14 @@ export function isBoardColorPreset(value: unknown): value is BoardColorPreset {
   return (
     typeof value === 'string' &&
     BOARD_COLOR_PRESETS.some((option) => option.preset === value)
+  )
+}
+
+/** Whether a value is a color that a JSON Canvas document accepts. */
+export function isCanvasColor(value: unknown): value is CanvasColor {
+  return (
+    isBoardColorPreset(value) ||
+    (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value))
   )
 }
 

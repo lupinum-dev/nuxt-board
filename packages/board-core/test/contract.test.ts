@@ -313,6 +313,57 @@ describe('board-core public document API', () => {
     expect(engine.exportDocument()).not.toHaveProperty('x-vue-board')
   })
 
+  it.each([
+    ['a color name', { color: 'red' }],
+    ['a three-digit color', { color: '#fff' }],
+    ['a color that carries CSS', { color: '#fff);position:fixed;x:(' }],
+    ['text that is not a string', { text: 5 }],
+  ])('rejects %s, because the saved board could not load again', (_, patch) => {
+    const engine = createBoardEngine()
+    const node = engine.createNode({ type: 'text', text: 'Before' })
+
+    expect(() => engine.updateNode(node.id, patch as never)).toThrow(
+      BoardInputError,
+    )
+    if ('color' in patch) {
+      expect(() =>
+        engine.createNode({ type: 'text', text: 'New', ...patch } as never),
+      ).toThrow(BoardInputError)
+    }
+    expect(() =>
+      createBoardEngine({ initialNodes: [{ ...node, ...patch } as BoardNode] }),
+    ).toThrow(BoardInputError)
+    expect(engine.getNode(node.id)).toEqual(node)
+  })
+
+  it('loads a saved board to which another tool added nodes', () => {
+    const editor = createBoardEngine()
+    const kept = editor.createNode({ type: 'text', text: 'Kept' })
+    const removed = editor.createNode({ type: 'text', text: 'Removed' })
+    const last = editor.createNode({ type: 'text', text: 'Last' })
+    editor.deleteNode(removed.id)
+    const saved = editor.exportDocument()
+    const external = ['x1', 'x2', 'x3'].map((id) => ({
+      id,
+      type: 'text' as const,
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 60,
+      text: id,
+    }))
+
+    const engine = createBoardEngine()
+    engine.loadDocument({ ...saved, nodes: [...saved.nodes, ...external] })
+    const created = engine.createNode({ type: 'text', text: 'New' })
+
+    expect(
+      [kept.id, last.id, 'x1', 'x2', 'x3', created.id].map(
+        (id) => engine.getNode(asNodeId(id)).zIndex,
+      ),
+    ).toEqual([1, 3, 4, 5, 6, 7])
+  })
+
   it('does not accept runtime snapshots as persisted documents', () => {
     const engine = createBoardEngine()
     engine.createNode({ type: 'text', text: 'runtime' })
