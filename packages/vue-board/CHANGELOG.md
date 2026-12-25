@@ -1,5 +1,21 @@
 # @lupinum/vue-board
 
+## 1.0.0-beta.8
+
+### Patch Changes
+
+- [#113](https://github.com/lupinum-dev/nuxt-board/pull/113) [`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b) Thanks [@Mat4m0](https://github.com/Mat4m0)! - Fix the text editor opening with old text when the node changed in the same update that started the edit.
+
+- [#113](https://github.com/lupinum-dev/nuxt-board/pull/113) [`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b) Thanks [@Mat4m0](https://github.com/Mat4m0)! - Fix the keyboard focus that left the board after you saved or canceled a text edit, deleted a card, or used the selection toolbar.
+
+- [#113](https://github.com/lupinum-dev/nuxt-board/pull/113) [`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b) Thanks [@Mat4m0](https://github.com/Mat4m0)! - Fix dragging a card with a finger: the browser stopped the drag when it started on the card's text.
+
+- [#113](https://github.com/lupinum-dev/nuxt-board/pull/113) [`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b) Thanks [@Mat4m0](https://github.com/Mat4m0)! - Fix typed text that disappeared when the board changed during text editing.
+  
+  A command from elsewhere, for example an update from a server, no longer closes the open text editor. It still cancels an active drag or resize.
+- Updated dependencies [[`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b), [`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b), [`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b), [`9b87ee3`](https://github.com/lupinum-dev/nuxt-board/commit/9b87ee32c2474f1e08a75824be0cdc9a66e5f30b)]:
+  - @lupinum/board-core@1.0.0-beta.8
+
 ## 1.0.0-beta.7
 
 ### Minor Changes
