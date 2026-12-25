@@ -865,7 +865,10 @@ describe('BoardRoot', () => {
     const element = wrapper.find<HTMLElement>(`[data-node-id="${node.id}"]`)
     const depth = engine.plugins.history.getState().undoDepth
 
-    for (const key of ['Escape', 'Enter']) {
+    for (const [key, text, steps] of [
+      ['Escape', 'Before', 0],
+      ['Enter', 'Typed', 1],
+    ] as const) {
       element.element.focus()
       await element.trigger('keydown', { key: 'Enter' })
       await flushBoardRootSnapshot()
@@ -875,13 +878,32 @@ describe('BoardRoot', () => {
       await editor.trigger('keydown', { key, ctrlKey: true })
       await flushBoardRootSnapshot()
       expect(document.activeElement).toBe(element.element)
+      expect(engine.getNode(node.id).text).toBe(text)
+      expect(engine.plugins.history.getState().undoDepth).toBe(depth + steps)
     }
-    expect(engine.getNode(node.id).text).toBe('Typed')
-    expect(engine.plugins.history.getState().undoDepth).toBe(depth + 1)
 
     await element.trigger('keydown', { key: 'Delete' })
     await flushBoardRootSnapshot()
     expect(document.activeElement).toBe(wrapper.element)
+  })
+
+  it('keeps a selection that ends a text edit', async () => {
+    const engine = createBoardEngine()
+    const edited = engine.createNode({ type: 'text', text: 'Edited' })
+    const other = engine.createNode({ type: 'text', text: 'Other' })
+    const wrapper = mount(BoardRoot, {
+      props: { engine },
+      attachTo: document.body,
+    })
+    for (const ids of [[other.id], []]) {
+      engine.beginTextEdit(edited.id)
+      await flushBoardRootSnapshot()
+      expect(document.activeElement).toBe(wrapper.find('textarea').element)
+
+      engine.select(ids)
+      await flushBoardRootSnapshot()
+      expect([...engine.getState().selection]).toEqual(ids)
+    }
   })
 
   it('closes the editor quietly when the edited node is deleted elsewhere', async () => {

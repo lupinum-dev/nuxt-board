@@ -96,7 +96,9 @@ watch(
       draft.value = getTextContent(props.node)
       // Before the update removes the editor: Enter and Escape keep the focus here.
       if (document.activeElement === textareaRef.value) {
-        nodeElement.value?.focus({ preventScroll: true })
+        // Focus selects the node, so it must not go back to one that lost the selection.
+        const target = props.selected ? nodeElement.value : rootElement.value
+        target?.focus({ preventScroll: true })
       }
     }
   },
