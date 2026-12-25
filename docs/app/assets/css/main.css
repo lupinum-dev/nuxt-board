@@ -1,12 +1,48 @@
 /* Board design tokens ship via @lupinum/vue-board/style.css, which is
    pulled in by the @lupinum/nuxt-board module's auto-registered css entry. */
 
-@source "../../../content/**/*";
+/* Tailwind only for the demos: no reset, so the docs layer keeps its own styles. */
+@import 'tailwindcss/theme';
+@import 'tailwindcss/utilities' source(none);
+@source "../../components";
 
-@theme static {
-  --container-8xl: 90rem;
-  --font-sans: 'Public Sans', sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+/* The colour names of the demos, from the tokens of the docs layer. */
+@theme inline {
+  --color-primary: var(--primary);
+  --text-color-default: var(--foreground);
+  --text-color-highlighted: var(--foreground);
+  --text-color-muted: var(--muted-foreground);
+  --text-color-dimmed: var(--muted-foreground);
+  --background-color-default: var(--background);
+  --background-color-elevated: var(--muted);
+  --border-color-default: var(--border);
+}
+
+/* Colours come from the `green` preset of the docs layer (app/app.config.ts). Its green is text on white in links, so
+   it is darker here for contrast. */
+:root {
+  --primary: light-dark(#00824a, #00dc82);
+  --ring: light-dark(#00824a, #00dc82);
+}
+
+/* Filled buttons keep the Nuxt green in both modes. */
+.docs-button.is-primary {
+  --primary: #00dc82;
+  --primary-foreground: #020420;
+}
+
+/* Code panels follow the slate page. */
+.docs-shell,
+.docs-landing {
+  --ginko-code-bg: oklch(20.8% 0.042 265.755);
+  --ginko-code-frame: oklch(24.5% 0.042 263);
+  --docs-code-line: oklch(31% 0.042 260);
+}
+
+/* Space between a demo and the text around it. */
+.docs-shell .demo-frame,
+.docs-shell .docs-lab {
+  margin-block: 1.75rem;
 }
 
 .demo-frame {
@@ -181,8 +217,7 @@
 
 /* Documentation labs expose the engine instead of wrapping it in another
    decorative card system. */
-.docs-lab,
-.api-playground {
+.docs-lab {
   margin: 2rem 0;
   overflow: clip;
   border: 1px solid var(--board-border-strong);
@@ -190,8 +225,7 @@
   background: var(--board-bg-elevated);
 }
 
-.docs-lab__header,
-.api-playground > header {
+.docs-lab__header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -201,16 +235,14 @@
   background: var(--board-bg);
 }
 
-.docs-lab__header h3,
-.api-playground h3 {
+.docs-lab__header h3 {
   margin: 0;
   color: var(--board-fg);
   font-size: 1rem;
   line-height: 1.35;
 }
 
-.docs-lab__header p,
-.api-playground header p {
+.docs-lab__header p {
   max-width: 64ch;
   margin: 0.35rem 0 0;
   color: var(--board-muted-fg);
@@ -225,8 +257,7 @@
   gap: 0.5rem;
 }
 
-.docs-lab button,
-.api-playground button {
+.docs-lab button {
   min-height: 2.25rem;
   border: 1px solid var(--board-border-strong);
   border-radius: 8px;
@@ -243,19 +274,16 @@
     transform 160ms var(--board-ease-out, ease-out);
 }
 
-.docs-lab button:hover,
-.api-playground button:hover {
+.docs-lab button:hover {
   border-color: var(--board-accent);
   background: var(--board-accent-soft);
 }
 
-.docs-lab button:active,
-.api-playground button:active {
+.docs-lab button:active {
   transform: translateY(1px);
 }
 
-.docs-lab button:focus-visible,
-.api-playground button:focus-visible {
+.docs-lab button:focus-visible {
   outline: 2px solid var(--board-accent);
   outline-offset: 2px;
 }
@@ -424,17 +452,8 @@
   white-space: pre;
 }
 
-.api-playground__body {
-  padding: 1.25rem;
-}
-
-.docs-reading-width :where(p, ul, ol):not(.docs-lab *) {
-  max-width: 72ch;
-}
-
 @media (max-width: 800px) {
-  .docs-lab__header,
-  .api-playground > header {
+  .docs-lab__header {
     flex-direction: column;
   }
 
@@ -460,8 +479,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .docs-lab button,
-  .api-playground button {
+  .docs-lab button {
     transition: none;
   }
 }

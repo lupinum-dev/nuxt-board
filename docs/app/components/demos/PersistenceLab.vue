@@ -125,7 +125,7 @@ onMounted(async () => {
     </template>
     <template #code>
       <CodePreview
-        code="const document = engine.exportDocument()\n\n// loadDocument accepts unknown and validates the full boundary.\nengine.loadDocument(candidate, { mode: 'replace' })"
+        :code="`const document = engine.exportDocument()\n\n// loadDocument accepts unknown and validates the full boundary.\nengine.loadDocument(candidate, { mode: 'replace' })`"
       />
     </template>
   </DocsLab>

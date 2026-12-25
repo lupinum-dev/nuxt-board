@@ -141,7 +141,7 @@ onBeforeUnmount(() => disposers.forEach((dispose) => dispose()))
     </template>
     <template #code>
       <CodePreview
-        code="engine.batch(() => {\n  engine.updateNode(card.id, patch)\n  engine.createNode({ id: card.id, ...input }) // duplicate\n})\n// Throws. State and queued publications are restored."
+        :code="`engine.batch(() => {\n  engine.updateNode(card.id, patch)\n  engine.createNode({ id: card.id, ...input }) // duplicate\n})\n// Throws. State and queued publications are restored.`"
       />
     </template>
   </DocsLab>

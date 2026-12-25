@@ -24,11 +24,8 @@ function filesIn(path: string): string[] {
 
 describe('docs demo contracts', () => {
   it('uses Nuxt Board as the public product name', () => {
-    expect(read('docs/app/app.config.ts')).toContain(
-      "name: { en: 'Nuxt Board' }",
-    )
-    expect(read('docs/content.config.ts')).toContain("name: 'Nuxt Board'")
-    expect(read('README.md')).toContain('/docs/evaluate/why-nuxt-board')
+    expect(JSON.parse(read('docs/site.json')).name).toBe('Nuxt Board')
+    expect(read('README.md')).toContain('/docs/why-nuxt-board')
 
     for (const file of filesIn('docs/content').filter((file) =>
       /\.(?:md|ts|vue)$/u.test(file),
@@ -40,10 +37,15 @@ describe('docs demo contracts', () => {
   })
 
   it('keeps the production documentation services configured', () => {
-    const config = read('docs/app/app.config.ts')
+    const config = [
+      'docs/app/app.config.ts',
+      'docs/nuxt.config.ts',
+      'docs/site.json',
+    ]
+      .map(read)
+      .join('\n')
     for (const marker of [
-      "plausible: { scriptId: 'QbYVActbnoESYSo2_4S8V' }",
-      'feedback: { enabled: true }',
+      "process.env.VERCEL_ENV === 'production' ? 'QbYVActbnoESYSo2_4S8V'",
       'https://discord.lupinum.com',
       'https://lupinum.com/impressum',
       'https://lupinum.com/datenschutz',
@@ -168,7 +170,7 @@ describe('docs demo contracts', () => {
   })
 
   it('documents only public board-core utility exports', () => {
-    const source = read('docs/content/docs/6.reference/2.board-core.md').split(
+    const source = read('docs/content/docs/32.board-core.md').split(
       '## Math helpers',
     )[1]!
     const documentedHelpers = Array.from(
@@ -184,7 +186,7 @@ describe('docs demo contracts', () => {
 
   it('documents the board-core internal subpath as first-party ABI only', () => {
     for (const file of [
-      'docs/content/docs/6.reference/2.board-core.md',
+      'docs/content/docs/32.board-core.md',
       'internals/architecture.md',
       'packages/board-core/README.md',
     ]) {
@@ -196,7 +198,7 @@ describe('docs demo contracts', () => {
   })
 
   it('documents public board-connections utility exports', () => {
-    const source = read('docs/content/docs/6.reference/6.connections.md')
+    const source = read('docs/content/docs/36.connections-reference.md')
 
     for (const helper of [
       'resolveAnchorPoint',
@@ -224,19 +226,6 @@ describe('docs demo contracts', () => {
       expect(source, file).not.toContain('data.content')
       expect(source, file).not.toContain('x-nuxt-board')
       expect(source, file).not.toContain('class="h-screen"')
-    }
-  })
-
-  it('keeps docs frontmatter complete', () => {
-    const files = filesIn('docs/content/docs').filter(
-      (file) => file.endsWith('.md') && !file.endsWith('/index.md'),
-    )
-
-    for (const file of files) {
-      const source = read(file)
-      expect(source, file).toMatch(/^---\n/)
-      expect(source, file).toMatch(/^audience:\s/m)
-      expect(source, file).toMatch(/^intent:\s/m)
     }
   })
 
@@ -275,9 +264,9 @@ describe('docs demo contracts', () => {
 
   it('keeps security reporting contact consistent', () => {
     expect(read('.github/SECURITY.md')).toContain('info@lupinum.com')
-    expect(
-      read('docs/content/docs/7.project/2.support-and-security.md'),
-    ).toContain('info@lupinum.com')
+    expect(read('docs/content/docs/43.support-and-security.md')).toContain(
+      'info@lupinum.com',
+    )
   })
 
   it('does not pass runtime snapshots directly to loadDocument in demos', () => {

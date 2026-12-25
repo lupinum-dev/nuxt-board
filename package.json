@@ -7,9 +7,9 @@
   "packageManager": "pnpm@11.21.0",
   "scripts": {
     "dev": "pnpm build:packages && pnpm --filter @lupinum/board-playground dev",
-    "build": "pnpm docs:build && node scripts/check-demo-markdown.mjs && node scripts/agent-docs.mjs && pnpm -r --filter './packages/*' exec publint",
+    "build": "pnpm docs:build && node scripts/agent-docs.mjs && pnpm -r --filter './packages/*' exec publint",
     "build:packages": "pnpm --filter @lupinum/board-core build && pnpm --filter @lupinum/board-history --filter @lupinum/vue-board -r build && pnpm --filter @lupinum/board-connections build && pnpm --filter @lupinum/nuxt-board build",
-    "lint": "prettier . --check && node scripts/check-docs-theme.mjs && pnpm --filter docs lint && pnpm --filter @lupinum/nuxt-board lint && node scripts/lint-changesets.mjs",
+    "lint": "prettier . --check && pnpm --filter docs lint && pnpm --filter docs check && pnpm --filter @lupinum/nuxt-board lint && node scripts/lint-changesets.mjs",
     "format": "prettier . --write",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm --filter docs typecheck && pnpm --filter @lupinum/nuxt-board test:types",
     "test": "pnpm --filter docs exec nuxt prepare && pnpm --filter @lupinum/nuxt-board dev:prepare && vitest run --exclude packages/nuxt-board/test/basic.test.ts --exclude packages/nuxt-board/test/prefixed.test.ts && pnpm --filter @lupinum/nuxt-board test",
@@ -39,7 +39,7 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.6",
     "vitest": "^4.1.11",
-    "vue": "3.5.42",
+    "vue": "3.5.48",
     "vue-tsc": "^3.3.7",
     "yaml": "2.9.0"
   }

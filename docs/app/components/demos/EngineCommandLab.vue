@@ -136,7 +136,7 @@ onBeforeUnmount(() => disposers.forEach((dispose) => dispose()))
     </template>
     <template #code>
       <CodePreview
-        code="engine.updateNode(card.id, {\n  text: 'Review onboarding · approved',\n  color: '4',\n})"
+        :code="`engine.updateNode(card.id, {\n  text: 'Review onboarding · approved',\n  color: '4',\n})`"
       />
     </template>
   </DocsLab>

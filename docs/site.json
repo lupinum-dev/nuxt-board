@@ -1,0 +1,7 @@
+{
+  "name": "Nuxt Board",
+  "url": "https://nuxt-board.lupinum.com",
+  "description": "A command-driven board engine and Vue renderer for products that need a real document model.",
+  "repository": "https://github.com/lupinum-dev/nuxt-board",
+  "discord": "https://discord.lupinum.com"
+}

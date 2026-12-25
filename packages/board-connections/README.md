@@ -54,7 +54,7 @@ The package exports the connections plugin and the Vue connection layer.
 
 ## Documentation
 
-Read the [connections reference](https://nuxt-board.lupinum.com/docs/reference/connections).
+Read the [connections reference](https://nuxt-board.lupinum.com/docs/connections-reference).
 
 ## Agent setup
 
