@@ -336,6 +336,8 @@ function getTextContent(node: BoardNode): string {
 }
 
 .board-node__content {
+  /* It can scroll, so it does not take over "none" from the board root. */
+  touch-action: none;
   display: flex;
   align-items: flex-start;
   line-height: 1.45;
