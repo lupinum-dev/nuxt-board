@@ -107,6 +107,10 @@ async function assertNuxtSsr(consumerRoot, expectedText) {
         if (!html.includes(expectedText)) {
           throw new Error(`SSR output did not contain ${expectedText}.`)
         }
+        // Without its scope id, no component style applies to the board.
+        if (!/class="board-root"[^>]* data-v-/.test(html)) {
+          throw new Error('SSR output has no scope id on the board.')
+        }
         return
       } catch (error) {
         lastError = error
