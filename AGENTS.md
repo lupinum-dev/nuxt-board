@@ -51,8 +51,9 @@ to add a pointer to it. Keep the `./agent-docs` export and that section.
 - Keep the five packages in the one `fixed` group in `.changeset/config.json`.
   A new package joins it; its first npm version is published by the maintainer
   (see the Lupinum OSS handbook).
-- Do not bypass the 24-hour dependency quarantine (`minimumReleaseAge`). Do not
-  add dependencies to `allowBuilds` without a reason.
+- Do not bypass the 24-hour dependency quarantine (`minimumReleaseAge`). Only our
+  own `@lupinum/*` scope is excluded. Do not add dependencies to `allowBuilds`
+  without a reason.
 - Pin GitHub Actions to full commit SHAs. Give each job only the permissions it needs.
 - Do not edit generated `.nuxt`, `.output`, `dist` or `.pack-check` files by hand.
 - Keep tooling lean. Add a script, check or workflow only when it guards
